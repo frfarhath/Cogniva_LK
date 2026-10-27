@@ -1,0 +1,9 @@
+# backend/app/models/__init__.py
+"""Import every model so Base.metadata is complete (needed by Alembic and tests)."""
+
+from app.models.collection import Collection
+from app.models.document import Chunk, Document, DocumentPage
+from app.models.enums import DocumentStatus
+from app.models.user import User
+
+__all__ = ["Chunk", "Collection", "Document", "DocumentPage", "DocumentStatus", "User"]

@@ -1,0 +1,24 @@
+# backend/compose.yaml
+# Local development PostgreSQL only. Data persists in the named volume.
+name: cogniva-lk
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cogniva
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cogniva_dev_password}
+      POSTGRES_DB: cogniva
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - cogniva_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cogniva -d cogniva"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  cogniva_pgdata:

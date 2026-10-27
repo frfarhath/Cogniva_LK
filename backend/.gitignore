@@ -1,0 +1,29 @@
+@'
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.python-version
+
+# Testing and linting
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local data and logs
+data/
+*.log
+
+# Editors
+.vscode/
+
+# Build artifacts
+build/
+dist/
+'@ | Set-Content .\backend\.gitignore
