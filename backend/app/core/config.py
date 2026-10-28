@@ -14,6 +14,19 @@ DEFAULT_DEV_DATABASE_URL = (
 )
 
 
+def _normalize_origins(value: str, *, name: str, allow_wildcard: bool) -> str:
+    """Trim, drop trailing slashes, and validate a comma-separated list of origins."""
+    origins = [o.strip().rstrip("/") for o in value.split(",") if o.strip()]
+    for origin in origins:
+        if origin == "*":
+            if allow_wildcard:
+                continue
+            raise ValueError(f"{name} must not contain '*'")
+        if not origin.startswith(("http://", "https://")):
+            raise ValueError(f"Invalid {name} entry: {origin!r}. Use http(s)://host[:port].")
+    return ",".join(origins)
+
+
 class Settings(BaseSettings):
     """Validated configuration. Unknown environment variables are ignored."""
 
@@ -44,6 +57,12 @@ class Settings(BaseSettings):
     storage_dir: Path = Path("data/storage")
     faiss_dir: Path = Path("data/faiss")
 
+    # Clerk authentication
+    clerk_secret_key: SecretStr | None = None
+    clerk_jwt_key: SecretStr | None = None
+    clerk_authorized_parties: str = ""
+    clerk_issuer: str | None = None
+
     @field_validator("log_level", mode="before")
     @classmethod
     def _upper_log_level(cls, value: object) -> object:
@@ -59,11 +78,35 @@ class Settings(BaseSettings):
     @field_validator("cors_origins")
     @classmethod
     def _check_cors_origins(cls, value: str) -> str:
-        origins = [o.strip().rstrip("/") for o in value.split(",") if o.strip()]
-        for origin in origins:
-            if origin != "*" and not origin.startswith(("http://", "https://")):
-                raise ValueError(f"Invalid CORS origin: {origin!r}. Use http(s)://host[:port].")
-        return ",".join(origins)
+        return _normalize_origins(value, name="CORS_ORIGINS", allow_wildcard=True)
+
+    @field_validator("clerk_authorized_parties")
+    @classmethod
+    def _check_authorized_parties(cls, value: str) -> str:
+        return _normalize_origins(value, name="CLERK_AUTHORIZED_PARTIES", allow_wildcard=False)
+
+    @field_validator("clerk_secret_key", "clerk_jwt_key", mode="before")
+    @classmethod
+    def _clean_clerk_secret(cls, value: object) -> object:
+        """Blank means "not set". Literal \\n in a .env value becomes a real newline (PEM keys)."""
+        if isinstance(value, SecretStr):
+            value = value.get_secret_value()
+        if isinstance(value, str):
+            value = value.strip().replace("\\n", "\n")
+            return value or None
+        return value
+
+    @field_validator("clerk_issuer", mode="before")
+    @classmethod
+    def _clean_clerk_issuer(cls, value: object) -> object:
+        if not isinstance(value, str):
+            return value
+        value = value.strip().rstrip("/")
+        if not value:
+            return None
+        if not value.startswith("https://"):
+            raise ValueError("CLERK_ISSUER must start with https://")
+        return value
 
     @field_validator("storage_dir", "faiss_dir")
     @classmethod
@@ -77,11 +120,29 @@ class Settings(BaseSettings):
                 raise ValueError("DATABASE_URL must be set explicitly when APP_ENV=production")
             if "*" in self.cors_origins_list:
                 raise ValueError("CORS_ORIGINS must not contain '*' when APP_ENV=production")
+            if self.clerk_secret_key is None and self.clerk_jwt_key is None:
+                raise ValueError(
+                    "CLERK_SECRET_KEY or CLERK_JWT_KEY must be set when APP_ENV=production"
+                )
+            if not self.clerk_authorized_parties_list:
+                raise ValueError("CLERK_AUTHORIZED_PARTIES must be set when APP_ENV=production")
+            if not self.clerk_issuer:
+                raise ValueError("CLERK_ISSUER must be set when APP_ENV=production")
         return self
 
     @property
     def cors_origins_list(self) -> list[str]:
         return [o for o in self.cors_origins.split(",") if o]
+
+    @property
+    def clerk_authorized_parties_list(self) -> list[str]:
+        return [o for o in self.clerk_authorized_parties.split(",") if o]
+
+    @property
+    def clerk_configured(self) -> bool:
+        """True when token verification can run (a key and authorized parties are present)."""
+        has_key = self.clerk_secret_key is not None or self.clerk_jwt_key is not None
+        return has_key and bool(self.clerk_authorized_parties_list)
 
 
 @lru_cache

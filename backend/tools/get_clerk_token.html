@@ -1,0 +1,175 @@
+<!-- backend/tools/get_clerk_token.html -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Cogniva LK - development token helper</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 880px; margin: 2rem auto; padding: 0 1rem; }
+    code, textarea, pre { font-family: Consolas, monospace; }
+    textarea { width: 100%; }
+    pre { background: #f4f4f4; padding: .6rem; border-radius: 6px; white-space: pre-wrap; min-height: 3rem; }
+    .warn { background: #fff4d6; border: 1px solid #e2b93b; padding: .6rem .9rem; border-radius: 6px; color: #3d2f00; }
+    button { padding: .4rem .9rem; margin: .4rem .4rem 0 0; }
+  </style>
+</head>
+<body>
+  <h1>Cogniva LK: development token helper</h1>
+  <p class="warn">
+    DEVELOPMENT ONLY. This is not the product frontend. It signs you in with Clerk and shows your
+    short-lived session token so you can paste it into Swagger UI. Serve it from
+    <code>http://localhost:3000</code> so the token's <code>azp</code> claim matches your
+    <code>CLERK_AUTHORIZED_PARTIES</code>. Only the publishable key (public by design) is used here.
+    Never enter your secret key.
+  </p>
+
+  <label for="pk">Clerk publishable key (pk_test_...)</label><br>
+  <input id="pk" size="70" placeholder="pk_test_..." autocomplete="off">
+  <button id="load">Load Clerk</button>
+  <button id="reset">Reset page</button>
+  <button id="signout">Sign out</button>
+
+  <h3>Status (helper v3)</h3>
+  <pre id="status"></pre>
+
+  <div id="sign-in"></div>
+
+  <div id="out" hidden>
+    <h2>Session token</h2>
+    <p>Refreshes automatically every 45 seconds. Tokens expire after about 60 seconds.</p>
+    <textarea id="token" rows="8" readonly></textarea><br>
+    <button id="copy">Copy token</button>
+    <p id="claims"></p>
+    <p>
+      Put the <code>azp</code> value in <code>CLERK_AUTHORIZED_PARTIES</code> and the
+      <code>iss</code> value in <code>CLERK_ISSUER</code> in your <code>.env</code>.
+    </p>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const log = (message) => {
+      $("status").textContent += new Date().toLocaleTimeString() + "  " + message + "\n";
+    };
+
+    window.addEventListener("error", (event) => log("PAGE ERROR: " + event.message));
+    window.addEventListener("unhandledrejection", (event) => {
+      log("PROMISE ERROR: " + (event.reason && event.reason.message ? event.reason.message : event.reason));
+    });
+
+    try { $("pk").value = localStorage.getItem("cogniva_dev_pk") || ""; } catch (_) {}
+
+    // After sign-in, come back to THIS page (not the site root, which has no index page).
+    const HERE = window.location.origin + window.location.pathname;
+
+    // A publishable key is "pk_test_" + base64("<frontend-api-host>$").
+    function frontendApiHost(publishableKey) {
+      const match = /^pk_(test|live)_(.+)$/.exec(publishableKey);
+      if (!match) throw new Error("Expected a publishable key starting with pk_test_ or pk_live_.");
+      return atob(match[2]).replace(/\$$/, "");
+    }
+
+    function decodeClaims(token) {
+      let part = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+      while (part.length % 4) part += "=";
+      return JSON.parse(atob(part));
+    }
+
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    // Clerk's UI components can finish loading slightly after Clerk.load() resolves.
+    async function mountSignInWhenReady() {
+      const options = {
+        afterSignInUrl: HERE,
+        afterSignUpUrl: HERE,
+        forceRedirectUrl: HERE,
+        signUpForceRedirectUrl: HERE,
+      };
+      for (let attempt = 1; attempt <= 20; attempt++) {
+        try {
+          window.Clerk.mountSignIn($("sign-in"), options);
+          log("Sign-in form mounted.");
+          return;
+        } catch (error) {
+          if (!/not ready/i.test(error.message)) throw error;
+          await sleep(250);
+        }
+      }
+      throw new Error("Clerk UI components never became ready.");
+    }
+
+    async function refresh() {
+      const clerk = window.Clerk;
+      if (!clerk || !clerk.session) { $("out").hidden = true; return; }
+      const token = await clerk.session.getToken({ skipCache: true });
+      if (!token) { log("Signed in, but Clerk returned no token."); return; }
+      const claims = decodeClaims(token);
+      const secondsLeft = Math.max(0, claims.exp - Math.floor(Date.now() / 1000));
+      $("token").value = token;
+      $("claims").textContent =
+        "sub=" + claims.sub + "   azp=" + claims.azp + "   iss=" + claims.iss +
+        "   expires in about " + secondsLeft + "s";
+      $("sign-in").hidden = true;
+      $("out").hidden = false;
+    }
+
+    let started = false;
+
+    function loadClerk() {
+      if (started) { log("Clerk is already loading. Use Reset page to start over."); return; }
+      try {
+        const publishableKey = $("pk").value.trim();
+        const host = frontendApiHost(publishableKey);
+        try { localStorage.setItem("cogniva_dev_pk", publishableKey); } catch (_) {}
+        started = true;
+        log("Loading Clerk script from " + host + " ...");
+
+        const script = document.createElement("script");
+        script.async = true;
+        script.crossOrigin = "anonymous";
+        script.setAttribute("data-clerk-publishable-key", publishableKey);
+        script.src = "https://" + host + "/npm/@clerk/clerk-js@latest/dist/clerk.browser.js";
+        script.onerror = () => log("FAILED to load the Clerk script. Check the key, your connection, and ad blockers.");
+        script.onload = async () => {
+          log("Clerk script loaded.");
+          try {
+            await window.Clerk.load();
+            log("Clerk.load() finished (clerk-js " + window.Clerk.version + "). signed in: " +
+                Boolean(window.Clerk.user) + ", session: " + Boolean(window.Clerk.session));
+            window.Clerk.addListener(() => {
+              log("Clerk state changed. signed in: " + Boolean(window.Clerk.user));
+              refresh().catch((error) => log("Token error: " + error.message));
+            });
+            if (!window.Clerk.user) {
+              log("Not signed in yet. Mounting the sign-in form.");
+              await mountSignInWhenReady();
+            }
+            await refresh();
+            setInterval(() => refresh().catch((error) => log("Token error: " + error.message)), 45000);
+          } catch (error) {
+            log("Clerk error: " + (error && error.message ? error.message : error));
+          }
+        };
+        document.head.appendChild(script);
+      } catch (error) {
+        log("ERROR: " + error.message);
+      }
+    }
+
+    $("load").onclick = loadClerk;
+    $("reset").onclick = () => { window.location.href = window.location.pathname; };
+    $("signout").onclick = async () => {
+      if (window.Clerk && window.Clerk.signOut) { await window.Clerk.signOut(); log("Signed out."); $("out").hidden = true; }
+      else { log("Clerk is not loaded yet."); }
+    };
+    $("copy").onclick = async () => {
+      await navigator.clipboard.writeText($("token").value);
+      $("copy").textContent = "Copied";
+      setTimeout(() => { $("copy").textContent = "Copy token"; }, 1500);
+    };
+
+    // Auto-load when a key is saved, so the Google redirect (#/sso-callback) is handled immediately.
+    if ($("pk").value) { loadClerk(); }
+  </script>
+</body>
+</html>

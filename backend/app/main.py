@@ -9,7 +9,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
+from app.api.router import api_router
 from app.api.routes import health
+from app.auth.clerk import ClerkVerifier
 from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
@@ -29,6 +31,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     engine = create_db_engine(settings)  # lazy: does not connect yet
     app.state.engine = engine
     app.state.session_factory = create_session_factory(engine)
+
+    if not settings.clerk_configured:
+        logger.warning(
+            "clerk_not_configured",
+            extra={"effect": "protected endpoints return 503 until Clerk settings are provided"},
+        )
     logger.info("application_started", extra={"app_env": settings.app_env, "version": __version__})
     try:
         yield
@@ -50,6 +58,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url="/openapi.json" if settings.enable_docs else None,
     )
     app.state.settings = settings
+    app.state.clerk_verifier = ClerkVerifier(settings)
 
     # Added first = inner. RequestContext is added last so it is outermost.
     app.add_middleware(
@@ -64,6 +73,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     register_exception_handlers(app)
     app.include_router(health.router)
+    app.include_router(api_router)
     return app
 
 

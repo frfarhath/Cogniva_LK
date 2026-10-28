@@ -1,12 +1,26 @@
 # backend/app/api/dependencies.py
-"""Shared FastAPI dependencies. (Authentication dependencies are added in Phase 2.)"""
+"""Shared FastAPI dependencies, including authenticated-user resolution."""
 
 from collections.abc import Iterator
+from typing import Annotated
 
-from fastapi import Request
+from fastapi import Depends, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from app.auth.clerk import AuthenticationError, ClerkVerifier
 from app.core.config import Settings
+from app.models import User
+from app.services.users import get_or_create_user
+
+# auto_error=False so we return our own error envelope. This also adds the
+# "Authorize" button to Swagger UI for routes that depend on it.
+http_bearer = HTTPBearer(
+    auto_error=False,
+    bearerFormat="JWT",
+    description="Clerk session token (paste the token only, without 'Bearer '). "
+    "Tokens expire after about 60 seconds.",
+)
 
 
 def get_app_settings(request: Request) -> Settings:
@@ -18,3 +32,23 @@ def get_db_session(request: Request) -> Iterator[Session]:
     """One session per request. Services commit explicitly; uncommitted work is rolled back."""
     with request.app.state.session_factory() as session:
         yield session
+
+
+def get_clerk_verifier(request: Request) -> ClerkVerifier:
+    return request.app.state.clerk_verifier
+
+
+def get_current_user(
+    request: Request,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(http_bearer)],
+    verifier: Annotated[ClerkVerifier, Depends(get_clerk_verifier)],
+    db: Annotated[Session, Depends(get_db_session)],
+) -> User:
+    """Resolve the caller from a verified Clerk token. Never trusts client-supplied user IDs."""
+    if credentials is None:
+        raise AuthenticationError("authentication_required")
+    principal = verifier.verify(request, credentials.credentials)
+    return get_or_create_user(db, principal.clerk_user_id)
+
+
+CurrentUser = Annotated[User, Depends(get_current_user)]
