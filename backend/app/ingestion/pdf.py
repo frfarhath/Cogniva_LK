@@ -11,6 +11,8 @@ be interrupted from Python.
 
 import threading
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import pymupdf
@@ -44,6 +46,21 @@ def _open(path: Path, stage: str) -> "pymupdf.Document":
             "The PDF is password protected. Remove the password and upload it again.",
         )
     return document
+
+
+@contextmanager
+def open_locked(path: Path, stage: str) -> Iterator["pymupdf.Document"]:
+    """Open a PDF while holding the process-wide PyMuPDF lock; the file is always closed.
+
+    Callers that need a deadline should start their clock INSIDE the with-block, because waiting
+    for the lock must not eat into the time budget.
+    """
+    with _PYMUPDF_LOCK:
+        document = _open(path, stage)
+        try:
+            yield document
+        finally:
+            document.close()
 
 
 def inspect_pdf(path: Path, *, max_pages: int) -> int:
@@ -83,11 +100,11 @@ def extract_pages(path: Path, *, timeout_seconds: int, max_chars: int) -> list[t
                 try:
                     raw_text = document.load_page(index).get_text("text")
                 except Exception:
-                  raise IngestionError(
+                    raise IngestionError(
                         "extracting",
                         "page_extraction_failed",
                         f"Page {index + 1} could not be read.",
-                  ) from None
+                    ) from None
                 text = normalize_text(raw_text)
                 total_chars += len(text)
                 if total_chars > max_chars:

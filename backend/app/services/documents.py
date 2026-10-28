@@ -13,9 +13,9 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.errors import ConflictError, NotFoundError, PayloadTooLargeError
-from app.ingestion.pipeline import TERMINAL_STATUSES
 from app.ingestion.runner import JobRunner
 from app.models import Chunk, Document, DocumentStatus, User
+from app.models.enums import TERMINAL_STATUSES
 from app.repositories import collections as collections_repo
 from app.repositories import documents as documents_repo
 from app.storage.files import DocumentStorage, StagedFile, UploadTooLargeError

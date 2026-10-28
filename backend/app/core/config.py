@@ -75,6 +75,14 @@ class Settings(BaseSettings):
     chunk_overlap: int = Field(default=150, ge=0)
     ingestion_workers: int = Field(default=2, ge=1, le=8)
 
+    # Topics (Phase 4)
+    topic_outline_min_entries: int = Field(default=3, ge=1, le=100)
+    topic_max_level: int = Field(default=2, ge=1, le=6)
+    topic_min_name_chars: int = Field(default=3, ge=1, le=50)
+    topic_max_name_chars: int = Field(default=120, ge=20, le=200)
+    topic_max_sections: int = Field(default=300, ge=10, le=5000)
+    topic_heading_size_ratio: float = Field(default=1.15, ge=1.05, le=3.0)
+
     @field_validator("log_level", mode="before")
     @classmethod
     def _upper_log_level(cls, value: object) -> object:

@@ -7,8 +7,8 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from app.ingestion.pipeline import TERMINAL_STATUSES
 from app.models import Chunk, Document, DocumentStatus
+from app.models.enums import TERMINAL_STATUSES
 
 
 class DocumentError(BaseModel):

@@ -29,26 +29,12 @@ from app.ingestion.chunking import PageChunk, chunk_pages
 from app.ingestion.errors import IngestionError
 from app.ingestion.pdf import extract_pages, inspect_pdf
 from app.models import Chunk, Document, DocumentPage, DocumentStatus
+from app.models.enums import IN_PROGRESS_STATUSES
 from app.storage.files import DocumentStorage
 
 logger = logging.getLogger(__name__)
 
 SessionFactory = sessionmaker[Session]
-
-IN_PROGRESS_STATUSES = (
-    DocumentStatus.VALIDATING,
-    DocumentStatus.EXTRACTING,
-    DocumentStatus.CHUNKING,
-    DocumentStatus.EMBEDDING,
-    DocumentStatus.INDEXING,
-    DocumentStatus.EXTRACTING_TOPICS,
-)
-TERMINAL_STATUSES = (
-    DocumentStatus.READY,
-    DocumentStatus.PARTIALLY_FAILED,
-    DocumentStatus.FAILED,
-)
-
 
 class _DocumentGoneError(Exception):
     """The document was deleted while it was being processed."""

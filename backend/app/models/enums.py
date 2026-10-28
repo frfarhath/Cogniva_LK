@@ -17,3 +17,18 @@ class DocumentStatus(StrEnum):
     READY = "ready"
     PARTIALLY_FAILED = "partially_failed"
     FAILED = "failed"
+
+
+IN_PROGRESS_STATUSES = (
+    DocumentStatus.VALIDATING,
+    DocumentStatus.EXTRACTING,
+    DocumentStatus.CHUNKING,
+    DocumentStatus.EMBEDDING,
+    DocumentStatus.INDEXING,
+    DocumentStatus.EXTRACTING_TOPICS,
+)
+TERMINAL_STATUSES = (
+    DocumentStatus.READY,
+    DocumentStatus.PARTIALLY_FAILED,
+    DocumentStatus.FAILED,
+)
