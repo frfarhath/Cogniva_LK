@@ -18,6 +18,7 @@ from app.models import Chunk, Document, DocumentStatus, User
 from app.models.enums import TERMINAL_STATUSES
 from app.repositories import collections as collections_repo
 from app.repositories import documents as documents_repo
+from app.services import topics as topics_service
 from app.storage.files import DocumentStorage, StagedFile, UploadTooLargeError
 
 logger = logging.getLogger(__name__)
@@ -304,5 +305,6 @@ def delete_document(
     document = _require_document(db, user, document_id)
     collection_id, stored_filename = document.collection_id, document.stored_filename
     documents_repo.delete_by_id(db, document.id)
+    topics_service.refresh_collection(db, collection_id)  # drops topics no section uses now
     db.commit()
     storage.delete_document_file(collection_id, stored_filename)

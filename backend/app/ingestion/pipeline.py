@@ -1,16 +1,21 @@
 # backend/app/ingestion/pipeline.py
-"""Document ingestion pipeline: validate -> extract -> chunk -> persist.
+"""Document ingestion pipeline: validate -> extract -> chunk -> sections -> persist -> topics.
 
 Properties:
   * The document row is the job state. Only a document in `pending` can be claimed, via one
     conditional UPDATE, so two workers can never process the same document.
   * Every status change is its own short transaction. No database transaction is open while a PDF
     is being read.
-  * Pages and chunks are written in ONE transaction, replacing any old rows, so reprocessing
-    never leaves stale or duplicated data and a failure leaves the previous data untouched.
+  * Pages, chunks and sections are written in ONE transaction, replacing any old rows, so
+    reprocessing never leaves stale or duplicated data and a failure leaves the previous data
+    untouched.
+  * Topics are refreshed afterwards in their own transaction (they are derived from sections and
+    the refresh is idempotent). The document becomes `ready` only after that.
+  * If section detection or the topic refresh fails, the text is already stored: the document
+    ends as `partially_failed` (stage extracting_topics) and can be reprocessed.
   * Failures store only a stage, a stable code and a safe message. Raw exception text is logged
     on the server and never saved or returned.
-  * Later phases insert embedding, indexing and topic stages before `ready`.
+  * Later phases insert embedding and indexing stages before `ready`.
 
 Limitation: recovery and claiming assume one application process. Multiple server processes would
 need a distributed job queue (see the README limitations).
@@ -19,25 +24,42 @@ need a distributed job queue (see the README limitations).
 import logging
 import uuid
 from collections.abc import Callable
+from typing import Any
 
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import Settings
+from app.core.errors import NotFoundError
 from app.ingestion.chunking import PageChunk, chunk_pages
 from app.ingestion.errors import IngestionError
 from app.ingestion.pdf import extract_pages, inspect_pdf
+from app.ingestion.structure import DetectedSection, StructureLimits, extract_structure
 from app.models import Chunk, Document, DocumentPage, DocumentStatus
 from app.models.enums import IN_PROGRESS_STATUSES
+from app.repositories import topics as topics_repo
+from app.services.topics import refresh_collection
 from app.storage.files import DocumentStorage
 
 logger = logging.getLogger(__name__)
 
 SessionFactory = sessionmaker[Session]
 
+
 class _DocumentGoneError(Exception):
     """The document was deleted while it was being processed."""
+
+
+def _structure_limits(settings: Settings) -> StructureLimits:
+    return StructureLimits(
+        min_outline_entries=settings.topic_outline_min_entries,
+        max_level=settings.topic_max_level,
+        min_name_chars=settings.topic_min_name_chars,
+        max_name_chars=settings.topic_max_name_chars,
+        max_sections=settings.topic_max_sections,
+        heading_size_ratio=settings.topic_heading_size_ratio,
+    )
 
 
 def _begin(session_factory: SessionFactory, document_id: uuid.UUID) -> bool:
@@ -103,8 +125,13 @@ def _persist(
     page_count: int,
     pages: list[tuple[int, str]],
     chunks: list[PageChunk],
+    sections: list[DetectedSection],
 ) -> None:
-    """Replace the document's pages and chunks and mark it ready, atomically."""
+    """Replace the document's pages, chunks and sections atomically.
+
+    The status is not changed here: the document stays in `extracting_topics` until the topics
+    have been refreshed.
+    """
     with session_factory() as db:
         try:
             db.execute(delete(Chunk).where(Chunk.document_id == document_id))
@@ -131,26 +158,67 @@ def _persist(
                 for chunk in chunks
             )
             result = db.execute(
-                update(Document)
-                .where(Document.id == document_id)
-                .values(
-                    status=DocumentStatus.READY,
-                    page_count=page_count,
-                    processed_at=func.now(),
-                    error_stage=None,
-                    error_code=None,
-                    error_message=None,
-                )
+                update(Document).where(Document.id == document_id).values(page_count=page_count)
             )
             if result.rowcount == 0:
                 db.rollback()
                 raise _DocumentGoneError
+            topics_repo.replace_sections(db, document_id, sections)
             db.commit()
         except IntegrityError:
             db.rollback()
             if not _exists(db, document_id):
                 raise _DocumentGoneError from None
             raise
+
+
+def _refresh_topics(
+    session_factory: SessionFactory, collection_id: uuid.UUID
+) -> IngestionError | None:
+    """Refresh the collection's topics in their own transaction.
+
+    A failure is returned (not raised) so the stored text is kept. A vanished collection means
+    the document is gone too.
+    """
+    try:
+        with session_factory() as db:
+            refresh_collection(db, collection_id)
+            db.commit()
+    except NotFoundError:
+        raise _DocumentGoneError from None
+    except Exception:
+        logger.error(
+            "topic_refresh_failed", extra={"collection_id": str(collection_id)}, exc_info=True
+        )
+        return IngestionError(
+            DocumentStatus.EXTRACTING_TOPICS.value,
+            "topic_refresh_failed",
+            "The text was processed, but topics could not be updated. Try reprocessing.",
+        )
+    return None
+
+
+def _complete(
+    session_factory: SessionFactory, document_id: uuid.UUID, error: IngestionError | None
+) -> None:
+    """Set the final status: ready, or partially_failed when only the topic stage failed."""
+    values: dict[str, Any] = {"processed_at": func.now()}
+    if error is None:
+        values.update(
+            status=DocumentStatus.READY, error_stage=None, error_code=None, error_message=None
+        )
+    else:
+        values.update(
+            status=DocumentStatus.PARTIALLY_FAILED,
+            error_stage=error.stage[:32],
+            error_code=error.code[:64],
+            error_message=error.message[:500],
+        )
+    with session_factory() as db:
+        result = db.execute(update(Document).where(Document.id == document_id).values(**values))
+        db.commit()
+        if result.rowcount == 0:
+            raise _DocumentGoneError
 
 
 def process_document(
@@ -210,10 +278,38 @@ def process_document(
                 stage.value, "no_chunks", "The document did not contain enough usable text."
             )
 
-        _persist(session_factory, document_id, page_count, pages, chunks)
+        stage = DocumentStatus.EXTRACTING_TOPICS
+        _advance(session_factory, document_id, stage)
+        sections: list[DetectedSection] = []
+        topic_error: IngestionError | None = None
+        try:
+            sections = extract_structure(
+                path,
+                timeout_seconds=settings.extraction_timeout_seconds,
+                limits=_structure_limits(settings),
+            )
+        except IngestionError as error:
+            topic_error = error
+        except Exception:
+            logger.error("topic_extraction_failed", extra=extra, exc_info=True)
+            topic_error = IngestionError(
+                stage.value,
+                "topic_extraction_failed",
+                "The text was processed, but the document's sections could not be detected.",
+            )
+
+        _persist(session_factory, document_id, page_count, pages, chunks, sections)
+        error = topic_error or _refresh_topics(session_factory, collection_id)
+        _complete(session_factory, document_id, error)
         logger.info(
             "document_processed",
-            extra={**extra, "pages": page_count, "chunks": len(chunks)},
+            extra={
+                **extra,
+                "pages": page_count,
+                "chunks": len(chunks),
+                "sections": len(sections),
+                "final_status": "partially_failed" if error else "ready",
+            },
         )
     except _DocumentGoneError:
         logger.info("document_deleted_during_processing", extra=extra)
@@ -241,8 +337,9 @@ def recover_unfinished_documents(
 ) -> int:
     """At startup: reset documents stuck in an in-progress state and queue every pending one.
 
-    Processing is idempotent (pages and chunks are replaced atomically), so redoing a document
-    that a crash interrupted is safe. Returns the number of documents queued.
+    Processing is idempotent (pages, chunks and sections are replaced atomically and the topic
+    refresh can be repeated), so redoing a document that a crash interrupted is safe. Returns
+    the number of documents queued.
     """
     with session_factory() as db:
         db.execute(
