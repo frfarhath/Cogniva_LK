@@ -4,6 +4,9 @@
 Authentication tests exercise the REAL Clerk SDK verification path: tokens are signed with a
 locally generated RSA key and the matching public key is supplied as CLERK_JWT_KEY. No network,
 Clerk account, or LLM is needed.
+
+API tests build the app with an in-memory SQLite database and an injected job runner
+(inline: jobs run immediately; manual: tests decide when jobs run).
 """
 
 import os
@@ -13,6 +16,9 @@ os.environ["APP_ENV"] = "test"
 os.environ["LOG_LEVEL"] = "WARNING"
 
 import time  # noqa: E402
+import uuid  # noqa: E402
+from contextlib import ExitStack  # noqa: E402
+from functools import partial  # noqa: E402
 
 import jwt  # noqa: E402
 import pytest  # noqa: E402
@@ -30,9 +36,10 @@ from sqlalchemy.orm import sessionmaker  # noqa: E402
 from sqlalchemy.pool import StaticPool  # noqa: E402
 
 from app import models as _models  # noqa: E402,F401  (registers tables on Base.metadata)
-from app.api.dependencies import get_db_session  # noqa: E402
 from app.core.config import Settings  # noqa: E402
 from app.db.base import Base  # noqa: E402
+from app.ingestion.pipeline import process_document  # noqa: E402
+from app.ingestion.runner import InlineJobRunner  # noqa: E402
 from app.main import create_app  # noqa: E402
 
 TEST_ISSUER = "https://test-instance.clerk.accounts.dev"
@@ -48,6 +55,25 @@ class FakeSession:
     def execute(self, *_args, **_kwargs):
         if self.fail:
             raise OperationalError("SELECT 1", {}, Exception("secret-host-details"))
+        return None
+
+
+class ManualJobRunner:
+    """Collects queued document IDs. Tests decide when (or whether) they are processed."""
+
+    def __init__(self, process) -> None:
+        self._process = process
+        self.queued: list[uuid.UUID] = []
+
+    def submit(self, document_id: uuid.UUID) -> None:
+        self.queued.append(document_id)
+
+    def run_all(self) -> None:
+        jobs, self.queued = self.queued, []
+        for document_id in jobs:
+            self._process(document_id)
+
+    def shutdown(self) -> None:
         return None
 
 
@@ -117,19 +143,24 @@ def tokens(rsa_keys) -> TokenFactory:
     return TokenFactory(rsa_keys)
 
 
+def make_settings(tmp_path, rsa_keys, **overrides) -> Settings:
+    values = {
+        "app_env": "test",
+        "storage_dir": tmp_path / "storage",
+        "faiss_dir": tmp_path / "faiss",
+        "log_level": "WARNING",
+        "clerk_secret_key": "sk_test_dummy_not_a_real_key",
+        "clerk_jwt_key": rsa_keys["primary"]["public"],
+        "clerk_authorized_parties": TEST_AZP,
+        "clerk_issuer": TEST_ISSUER,
+    }
+    values.update(overrides)
+    return Settings(_env_file=None, **values)
+
+
 @pytest.fixture
 def settings(tmp_path, rsa_keys) -> Settings:
-    return Settings(
-        _env_file=None,
-        app_env="test",
-        storage_dir=tmp_path / "storage",
-        faiss_dir=tmp_path / "faiss",
-        log_level="WARNING",
-        clerk_secret_key="sk_test_dummy_not_a_real_key",
-        clerk_jwt_key=rsa_keys["primary"]["public"],
-        clerk_authorized_parties=TEST_AZP,
-        clerk_issuer=TEST_ISSUER,
-    )
+    return make_settings(tmp_path, rsa_keys)
 
 
 @pytest.fixture
@@ -150,14 +181,37 @@ def session_factory():
     engine.dispose()
 
 
+
 @pytest.fixture
-def client(settings, session_factory):
-    application = create_app(settings)
+def client_factory(tmp_path, rsa_keys, session_factory):
+    """Build apps with custom settings.
 
-    def _session_override():
-        with session_factory() as session:
-            yield session
+    inline=False gives a ManualJobRunner (app.state.job_runner).
+    """
+    stack = ExitStack()
 
-    application.dependency_overrides[get_db_session] = _session_override
-    with TestClient(application) as test_client:  # runs lifespan (creates storage dirs)
-        yield test_client
+
+    def build(*, inline: bool = True, **overrides) -> TestClient:
+        app_settings = make_settings(tmp_path, rsa_keys, **overrides)
+        process = partial(process_document, session_factory=session_factory, settings=app_settings)
+        runner = InlineJobRunner(process) if inline else ManualJobRunner(process)
+        application = create_app(app_settings, session_factory=session_factory, job_runner=runner)
+        return stack.enter_context(TestClient(application))  # runs the app lifespan
+
+    yield build
+    stack.close()
+
+
+@pytest.fixture
+def client(client_factory) -> TestClient:
+    return client_factory()
+
+
+@pytest.fixture
+def alice(tokens) -> dict[str, str]:
+    return {"Authorization": f"Bearer {tokens.make('user_alice')}"}
+
+
+@pytest.fixture
+def bob(tokens) -> dict[str, str]:
+    return {"Authorization": f"Bearer {tokens.make('user_bob')}"}

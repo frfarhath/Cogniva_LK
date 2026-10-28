@@ -2,16 +2,19 @@
 """Shared FastAPI dependencies, including authenticated-user resolution."""
 
 from collections.abc import Iterator
+from dataclasses import dataclass
 from typing import Annotated
 
-from fastapi import Depends, Request
+from fastapi import Depends, Query, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.auth.clerk import AuthenticationError, ClerkVerifier
 from app.core.config import Settings
+from app.ingestion.runner import JobRunner
 from app.models import User
 from app.services.users import get_or_create_user
+from app.storage.files import DocumentStorage
 
 # auto_error=False so we return our own error envelope. This also adds the
 # "Authorize" button to Swagger UI for routes that depend on it.
@@ -38,11 +41,25 @@ def get_clerk_verifier(request: Request) -> ClerkVerifier:
     return request.app.state.clerk_verifier
 
 
+def get_storage(request: Request) -> DocumentStorage:
+    return request.app.state.storage
+
+
+def get_job_runner(request: Request) -> JobRunner:
+    return request.app.state.job_runner
+
+
+DbSession = Annotated[Session, Depends(get_db_session)]
+SettingsDep = Annotated[Settings, Depends(get_app_settings)]
+StorageDep = Annotated[DocumentStorage, Depends(get_storage)]
+RunnerDep = Annotated[JobRunner, Depends(get_job_runner)]
+
+
 def get_current_user(
     request: Request,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(http_bearer)],
     verifier: Annotated[ClerkVerifier, Depends(get_clerk_verifier)],
-    db: Annotated[Session, Depends(get_db_session)],
+    db: DbSession,
 ) -> User:
     """Resolve the caller from a verified Clerk token. Never trusts client-supplied user IDs."""
     if credentials is None:
@@ -52,3 +69,19 @@ def get_current_user(
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+@dataclass(frozen=True, slots=True)
+class Pagination:
+    limit: int
+    offset: int
+
+
+def get_pagination(
+    limit: Annotated[int, Query(ge=1, le=100, description="Items per page.")] = 20,
+    offset: Annotated[int, Query(ge=0, le=1_000_000, description="Items to skip.")] = 0,
+) -> Pagination:
+    return Pagination(limit=limit, offset=offset)
+
+
+PaginationDep = Annotated[Pagination, Depends(get_pagination)]

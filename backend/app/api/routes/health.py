@@ -5,12 +5,12 @@ import logging
 import tempfile
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Response
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.api.dependencies import get_app_settings, get_db_session
+from app.api.dependencies import DbSession, SettingsDep
 from app.core.config import Settings
 from app.schemas.health import LiveResponse, ReadyResponse
 
@@ -50,11 +50,7 @@ def _check_storage(settings: Settings) -> str:
 
 
 @router.get("/ready", response_model=ReadyResponse, responses={503: {"model": ReadyResponse}})
-def ready(
-    response: Response,
-    db: Session = Depends(get_db_session),
-    settings: Settings = Depends(get_app_settings),
-) -> ReadyResponse:
+def ready(response: Response, db: DbSession, settings: SettingsDep) -> ReadyResponse:
     """The app can serve requests: database reachable and storage directories writable."""
     checks = {"database": _check_database(db), "storage": _check_storage(settings)}
     all_ok = all(value == "ok" for value in checks.values())

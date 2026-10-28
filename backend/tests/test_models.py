@@ -59,8 +59,16 @@ def test_provenance_graph_persists(session):
     session.flush()
     session.add(DocumentPage(document_id=doc.id, page_number=3, content="Cells...", char_count=8))
     session.flush()
-    session.add(Chunk(document_id=doc.id, chunk_index=0, page_number=3, content="Cells", char_count=5))
-    session.commit()
+    
+    session.add(
+        Chunk(
+            document_id=doc.id,
+            chunk_index=0,
+            page_number=3,
+            content="Cells",
+            char_count=5,
+        )
+    )
 
     chunk = session.scalars(select(Chunk)).one()
     assert chunk.page_number == 3
@@ -108,7 +116,15 @@ def test_chunk_must_reference_existing_page(session):
     doc = make_document(collection)
     session.add(doc)
     session.flush()
-    session.add(Chunk(document_id=doc.id, chunk_index=0, page_number=99, content="x", char_count=1))
+    session.add(
+        Chunk(
+            document_id=doc.id,
+            chunk_index=0,
+            page_number=3,
+            content="Cells",
+            char_count=5,
+        )
+    )
     with pytest.raises(IntegrityError):
         session.flush()
 

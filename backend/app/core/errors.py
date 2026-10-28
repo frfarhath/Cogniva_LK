@@ -49,6 +49,12 @@ class ConflictError(AppError):
     default_message = "The request conflicts with the current state of the resource."
 
 
+class PayloadTooLargeError(AppError):
+    status_code = 413
+    code = "payload_too_large"
+    default_message = "The request is too large."
+
+
 class ServiceUnavailableError(AppError):
     status_code = 503
     code = "service_unavailable"
@@ -62,6 +68,7 @@ _HTTP_CODES = {
     404: "not_found",
     405: "method_not_allowed",
     409: "conflict",
+    411: "length_required",
     413: "payload_too_large",
     422: "validation_error",
     429: "rate_limited",
@@ -72,9 +79,10 @@ def _request_id(request: Request) -> str:
     return getattr(request.state, "request_id", "unknown")
 
 
-def _envelope(
+def error_envelope(
     code: str, message: str, request_id: str, details: list[dict[str, Any]] | None = None
 ) -> dict[str, Any]:
+    """Build the standard error body (also used by middleware that responds directly)."""
     body: dict[str, Any] = {"code": code, "message": message, "request_id": request_id}
     if details is not None:
         body["details"] = details
@@ -88,7 +96,7 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def handle_app_error(request: Request, exc: AppError) -> JSONResponse:
         return JSONResponse(
             status_code=exc.status_code,
-            content=_envelope(exc.code, exc.message, _request_id(request), exc.details),
+            content=error_envelope(exc.code, exc.message, _request_id(request), exc.details),
             headers=exc.headers,
         )
 
@@ -97,7 +105,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         message = exc.detail if isinstance(exc.detail, str) else "Request failed."
         return JSONResponse(
             status_code=exc.status_code,
-            content=_envelope(
+            content=error_envelope(
                 _HTTP_CODES.get(exc.status_code, "http_error"), message, _request_id(request)
             ),
             headers=getattr(exc, "headers", None),
@@ -109,12 +117,16 @@ def register_exception_handlers(app: FastAPI) -> None:
     ) -> JSONResponse:
         # Deliberately omit the submitted input: it may contain sensitive data.
         details = [
-            {"loc": [str(p) for p in err.get("loc", [])], "msg": err.get("msg"), "type": err.get("type")}
+            {
+                "loc": [str(part) for part in err.get("loc", [])],
+                "msg": err.get("msg"),
+                "type": err.get("type"),
+            }
             for err in exc.errors()
         ]
         return JSONResponse(
             status_code=422,
-            content=_envelope(
+            content=error_envelope(
                 "validation_error", "Request validation failed.", _request_id(request), details
             ),
         )
@@ -125,6 +137,6 @@ def register_exception_handlers(app: FastAPI) -> None:
         logger.error("unhandled_exception", exc_info=exc, extra={"path": request.url.path})
         return JSONResponse(
             status_code=500,
-            content=_envelope("internal_error", "An unexpected error occurred.", request_id),
+            content=error_envelope("internal_error", "An unexpected error occurred.", request_id),
             headers={"X-Request-ID": request_id},
         )

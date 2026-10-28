@@ -13,6 +13,8 @@ DEFAULT_DEV_DATABASE_URL = (
     "postgresql+psycopg://cogniva:cogniva_dev_password@localhost:5432/cogniva"
 )
 
+_MIB = 1024 * 1024
+
 
 def _normalize_origins(value: str, *, name: str, allow_wildcard: bool) -> str:
     """Trim, drop trailing slashes, and validate a comma-separated list of origins."""
@@ -63,6 +65,16 @@ class Settings(BaseSettings):
     clerk_authorized_parties: str = ""
     clerk_issuer: str | None = None
 
+    # Uploads and ingestion
+    max_upload_size_mb: int = Field(default=25, ge=1, le=500)
+    max_files_per_upload: int = Field(default=10, ge=1, le=100)
+    max_pdf_pages: int = Field(default=500, ge=1, le=5000)
+    extraction_timeout_seconds: int = Field(default=120, ge=5, le=3600)
+    max_extracted_chars: int = Field(default=3_000_000, ge=10_000)
+    chunk_size: int = Field(default=1000, ge=200, le=4000)
+    chunk_overlap: int = Field(default=150, ge=0)
+    ingestion_workers: int = Field(default=2, ge=1, le=8)
+
     @field_validator("log_level", mode="before")
     @classmethod
     def _upper_log_level(cls, value: object) -> object:
@@ -93,7 +105,14 @@ class Settings(BaseSettings):
             value = value.get_secret_value()
         if isinstance(value, str):
             value = value.strip().replace("\\n", "\n")
-            return value or None
+            if not value:
+                return None
+            if not value.isascii():
+                raise ValueError(
+                    "Clerk key contains non-ASCII characters. It was probably copied from a "
+                    "masked display. Copy the full key again."
+                )
+            return value
         return value
 
     @field_validator("clerk_issuer", mode="before")
@@ -112,6 +131,12 @@ class Settings(BaseSettings):
     @classmethod
     def _resolve_dir(cls, value: Path) -> Path:
         return value.expanduser().resolve()
+
+    @model_validator(mode="after")
+    def _check_chunking(self) -> "Settings":
+        if self.chunk_overlap > self.chunk_size // 2:
+            raise ValueError("CHUNK_OVERLAP must not exceed half of CHUNK_SIZE")
+        return self
 
     @model_validator(mode="after")
     def _check_production_safety(self) -> "Settings":
@@ -143,6 +168,15 @@ class Settings(BaseSettings):
         """True when token verification can run (a key and authorized parties are present)."""
         has_key = self.clerk_secret_key is not None or self.clerk_jwt_key is not None
         return has_key and bool(self.clerk_authorized_parties_list)
+
+    @property
+    def max_upload_size_bytes(self) -> int:
+        return self.max_upload_size_mb * _MIB
+
+    @property
+    def max_request_body_bytes(self) -> int:
+        """Upper bound for one upload request: every file at its limit plus 1 MiB of overhead."""
+        return self.max_upload_size_bytes * self.max_files_per_upload + _MIB
 
 
 @lru_cache
