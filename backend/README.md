@@ -3,11 +3,19 @@
 
 Topic-aware, document-grounded AI learning platform backend (FastAPI, PostgreSQL, FAISS, Clerk, Groq).
 
-**Status:** Phase 3 (collections and PDF ingestion). Implemented: configuration, logging, error
-envelope, database layer and migration, health endpoints, Clerk authentication, collections CRUD,
-multi-PDF upload, text extraction and chunking with page provenance, document status, chunk
-inspection, reprocessing and deletion. Not yet implemented: topics, embeddings and search, LLM,
-questions, quizzes.
+## Topics
+
+Each PDF's sections are detected after text extraction: the PDF outline (bookmarks) if it has at
+least `TOPIC_OUTLINE_MIN_ENTRIES` usable entries, otherwise heading fonts. Sections with the same
+normalized title (across documents in a collection) form one topic. Generic titles such as
+"Introduction" or "References" are ignored (English list only).
+
+- `GET /api/v1/collections/{id}/topics`, `GET /api/v1/topics/{id}`, `GET /api/v1/topics/{id}/sources`
+- `PATCH /api/v1/topics/{id}` (rename), `POST /api/v1/topics/{id}/merge`
+- `POST /api/v1/collections/{id}/topics/refresh`, `GET /api/v1/documents/{id}/topics`
+
+Renamed and merged topics are kept by refresh. If topic detection fails, the document becomes
+`partially_failed` with its text intact; use `POST /documents/{id}/reprocess` to retry.
 
 ## Quick start (Windows PowerShell, from this folder)
 
@@ -75,6 +83,10 @@ Never rely on `create_all()` outside tests. Phase 3 needs no new migration.
 - PDF extraction runs one document at a time (PyMuPDF does not support threads), and the extraction
   timeout is checked between pages only. PyMuPDF is licensed AGPL-3.0 or commercially.
 - Scanned (image-only) PDFs fail with `no_extractable_text`. OCR is not implemented.
+- Topic detection is heuristic. A document title in a large font on page 1-2 is ignored, but
+  running headers with page numbers or unusual layouts can still produce odd section names.
+  Merge or rename topics to fix them. Generic-title filtering is English only.
+- Sections that share a boundary page both include it (chunks are page-granular).
 - Background processing and startup recovery assume a single server process.
 - Deleting a user in Clerk does not delete their data here.
 - `.env` is git-ignored. Never commit real credentials.

@@ -18,6 +18,7 @@ from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware
+from app.core.openapi import use_binary_file_format
 from app.core.upload_limit import UploadSizeLimitMiddleware
 from app.db.session import create_db_engine, create_session_factory
 from app.ingestion.pipeline import process_document, recover_unfinished_documents
@@ -118,6 +119,7 @@ def create_app(
     app.add_middleware(RequestContextMiddleware)
 
     register_exception_handlers(app)
+    use_binary_file_format(app)
     app.include_router(health.router)
     app.include_router(api_router)
     return app
