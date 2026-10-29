@@ -4,7 +4,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Response
+from fastapi import APIRouter, Query, Request, Response
 
 from app.api.dependencies import CurrentUser, DbSession, LLMDep, PaginationDep, SettingsDep
 from app.schemas.common import Page
@@ -44,11 +44,17 @@ def generate_questions(
     collection_id: uuid.UUID,
     payload: GenerateQuestionsRequest,
     response: Response,
+    request: Request,
     user: CurrentUser,
     db: DbSession,
     llm: LLMDep,
     settings: SettingsDep,
 ) -> GenerateQuestionsResponse:
+    request.app.state.llm_rate_limiter.check(
+        str(user.id),
+        settings.llm_rate_limit_per_minute,
+    )
+
     result = questions_service.generate_questions(
         db,
         user,

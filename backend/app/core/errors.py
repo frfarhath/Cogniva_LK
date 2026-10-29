@@ -72,7 +72,12 @@ _HTTP_CODES = {
     413: "payload_too_large",
     422: "validation_error",
     429: "rate_limited",
-}
+}\
+
+class RateLimitError(AppError):
+    status_code = 429
+    code = "rate_limited"
+    default_message = "Too many requests. Please try again later."
 
 
 def _request_id(request: Request) -> str:

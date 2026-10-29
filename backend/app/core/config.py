@@ -107,6 +107,9 @@ class Settings(BaseSettings):
     llm_max_output_tokens: int = Field(default=800, ge=16, le=8000)
     llm_temperature: float = Field(default=0.1, ge=0.0, le=2.0)
 
+    # Rate limiting for LLM-backed endpoints. Zero disables the limit.
+    llm_rate_limit_per_minute: int = Field(default=20, ge=0, le=10000)
+
 
     # Question generation (Phase 8)
     question_min_chunk_chars: int = Field(default=200, ge=50, le=4000)

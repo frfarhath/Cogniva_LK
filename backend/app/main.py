@@ -20,6 +20,7 @@ from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware
 from app.core.openapi import use_binary_file_format
+from app.core.ratelimit import SlidingWindowRateLimiter
 from app.core.upload_limit import UploadSizeLimitMiddleware
 from app.db.session import create_db_engine, create_session_factory
 from app.embeddings.base import Embedder
@@ -156,6 +157,7 @@ def create_app(
     )
 
     app.state.settings = settings
+    app.state.llm_rate_limiter = SlidingWindowRateLimiter()
     app.state.clerk_verifier = ClerkVerifier(settings)
     app.state.storage = DocumentStorage(settings.storage_dir)
 

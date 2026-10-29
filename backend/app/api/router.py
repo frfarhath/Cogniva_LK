@@ -5,6 +5,7 @@ from fastapi import APIRouter
 
 from app.api.routes import (
     answers,
+    attempts,
     collections,
     documents,
     evaluation,
@@ -23,3 +24,4 @@ api_router.include_router(search.router)
 api_router.include_router(evaluation.router)
 api_router.include_router(answers.router)
 api_router.include_router(questions.router)
+api_router.include_router(attempts.router)

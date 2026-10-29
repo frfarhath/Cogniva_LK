@@ -1,7 +1,7 @@
 # backend/app/api/routes/answers.py
 import uuid
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from app.api.dependencies import (
     CurrentUser,
@@ -31,13 +31,16 @@ router = APIRouter(tags=["answers"])
     responses={
         404: {"description": "Collection or topic not found"},
         429: {"description": "The language model is rate limited"},
-        503: {"description": "Answering or search is not configured, or the model is unavailable"},
+        503: {
+            "description": "Answering or search is not configured, or the model is unavailable"
+        },
         504: {"description": "The language model timed out"},
     },
 )
 def answer_question(
     collection_id: uuid.UUID,
     payload: AnswerRequest,
+    request: Request,
     user: CurrentUser,
     db: DbSession,
     embedder: EmbedderDep,
@@ -45,11 +48,25 @@ def answer_question(
     llm: LLMDep,
     settings: SettingsDep,
 ) -> AnswerResponse:
-    result = answering_service.answer_question(
-        db, user, collection_id,
-        question=payload.question, top_k=payload.top_k, topic_id=payload.topic_id,
-        embedder=embedder, index_store=index_store, llm=llm, settings=settings,
+    # Apply the per-user limit before embedding or LLM configuration checks.
+    request.app.state.llm_rate_limiter.check(
+        str(user.id),
+        settings.llm_rate_limit_per_minute,
     )
+
+    result = answering_service.answer_question(
+        db,
+        user,
+        collection_id,
+        question=payload.question,
+        top_k=payload.top_k,
+        topic_id=payload.topic_id,
+        embedder=embedder,
+        index_store=index_store,
+        llm=llm,
+        settings=settings,
+    )
+
     verification = None
     if result.citations is not None and result.faithfulness is not None:
         verification = VerificationInfo(
@@ -65,6 +82,7 @@ def answer_question(
                 for s in result.faithfulness.unsupported
             ],
         )
+
     return AnswerResponse(
         status=result.status,  # type: ignore[arg-type]
         answer=result.answer,
