@@ -9,6 +9,8 @@ from fastapi import APIRouter, File, Query, Response, UploadFile
 from app.api.dependencies import (
     CurrentUser,
     DbSession,
+    EmbedderDep,
+    IndexStoreDep,
     PaginationDep,
     RunnerDep,
     SettingsDep,
@@ -177,10 +179,16 @@ def reprocess_document(
     _, chunk_count = documents_service.get_document(db, user, document.id)
     return to_status(document, chunk_count)
 
-
 @router.delete("/documents/{document_id}", status_code=204, summary="Delete a document")
 def delete_document(
-    document_id: uuid.UUID, user: CurrentUser, db: DbSession, storage: StorageDep
+    document_id: uuid.UUID,
+    user: CurrentUser,
+    db: DbSession,
+    storage: StorageDep,
+    index_store: IndexStoreDep,
+    embedder: EmbedderDep,
 ) -> Response:
-    documents_service.delete_document(db, user, document_id, storage=storage)
+    documents_service.delete_document(
+        db, user, document_id, storage=storage, index_store=index_store, embedder=embedder
+    )
     return Response(status_code=204)

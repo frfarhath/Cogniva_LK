@@ -21,8 +21,11 @@ from app.core.middleware import RequestContextMiddleware
 from app.core.openapi import use_binary_file_format
 from app.core.upload_limit import UploadSizeLimitMiddleware
 from app.db.session import create_db_engine, create_session_factory
+from app.embeddings.base import Embedder
+from app.embeddings.factory import build_embedder
 from app.ingestion.pipeline import process_document, recover_unfinished_documents
 from app.ingestion.runner import JobRunner, ThreadPoolJobRunner
+from app.retrieval.faiss_store import CollectionIndexStore
 from app.storage.files import DocumentStorage
 
 logger = logging.getLogger(__name__)
@@ -60,7 +63,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     owns_runner = runner is None
     if runner is None:
         runner = ThreadPoolJobRunner(
-            partial(process_document, session_factory=session_factory, settings=settings),
+            partial(
+                process_document,
+                session_factory=session_factory,
+                settings=settings,
+                embedder=app.state.embedder,
+                index_store=app.state.index_store,
+            ),
             workers=settings.ingestion_workers,
         )
     app.state.job_runner = runner
@@ -70,6 +79,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         logger.warning(
             "clerk_not_configured",
             extra={"effect": "protected endpoints return 503 until Clerk settings are provided"},
+        )
+    if app.state.embedder is None:
+        logger.warning(
+            "embedding_not_configured",
+            extra={"effect": "documents are not embedded and search returns 503"},
         )
     logger.info("application_started", extra={"app_env": settings.app_env, "version": __version__})
     try:
@@ -87,8 +101,11 @@ def create_app(
     *,
     session_factory: sessionmaker[Session] | None = None,
     job_runner: JobRunner | None = None,
+    embedder: Embedder | None = None,
+    index_store: CollectionIndexStore | None = None,
 ) -> FastAPI:
-    """Build the application. The keyword arguments let tests inject a database and job runner."""
+    """Build the application. The keyword arguments let tests inject a database, a job runner,
+    an embedder and an index store. Without an embedder one is built from the settings."""
     settings = settings or get_settings()
     configure_logging(settings)
 
@@ -105,6 +122,10 @@ def create_app(
     app.state.storage = DocumentStorage(settings.storage_dir)
     app.state.session_factory_override = session_factory
     app.state.job_runner_override = job_runner
+    app.state.embedder = embedder if embedder is not None else build_embedder(settings)
+    app.state.index_store = (
+        index_store if index_store is not None else CollectionIndexStore(settings.faiss_dir)
+    )
 
     # Added first = innermost. Order: RequestContext -> CORS -> UploadSizeLimit -> routes.
     app.add_middleware(UploadSizeLimitMiddleware, max_body_bytes=settings.max_request_body_bytes)

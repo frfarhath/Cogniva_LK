@@ -5,7 +5,7 @@ import uuid
 
 from fastapi import APIRouter, Response
 
-from app.api.dependencies import CurrentUser, DbSession, PaginationDep, StorageDep
+from app.api.dependencies import CurrentUser, DbSession, IndexStoreDep, PaginationDep, StorageDep
 from app.models import Collection
 from app.schemas.collection import CollectionCreate, CollectionResponse, CollectionUpdate
 from app.schemas.common import Page
@@ -86,7 +86,13 @@ def update_collection(
     summary="Delete a collection and all its documents",
 )
 def delete_collection(
-    collection_id: uuid.UUID, user: CurrentUser, db: DbSession, storage: StorageDep
+    collection_id: uuid.UUID,
+    user: CurrentUser,
+    db: DbSession,
+    storage: StorageDep,
+    index_store: IndexStoreDep,
 ) -> Response:
-    collections_service.delete_collection(db, user, collection_id, storage=storage)
+    collections_service.delete_collection(
+        db, user, collection_id, storage=storage, index_store=index_store
+    )
     return Response(status_code=204)

@@ -11,8 +11,10 @@ from sqlalchemy.orm import Session
 
 from app.auth.clerk import AuthenticationError, ClerkVerifier
 from app.core.config import Settings
+from app.embeddings.base import Embedder
 from app.ingestion.runner import JobRunner
 from app.models import User
+from app.retrieval.faiss_store import CollectionIndexStore
 from app.services.users import get_or_create_user
 from app.storage.files import DocumentStorage
 
@@ -48,11 +50,21 @@ def get_storage(request: Request) -> DocumentStorage:
 def get_job_runner(request: Request) -> JobRunner:
     return request.app.state.job_runner
 
+def get_embedder(request: Request) -> Embedder | None:
+    """The configured embedder, or None when EMBEDDING_MODEL is blank."""
+    return request.app.state.embedder
+
+def get_index_store(request: Request) -> CollectionIndexStore:
+    return request.app.state.index_store
+
 
 DbSession = Annotated[Session, Depends(get_db_session)]
 SettingsDep = Annotated[Settings, Depends(get_app_settings)]
 StorageDep = Annotated[DocumentStorage, Depends(get_storage)]
 RunnerDep = Annotated[JobRunner, Depends(get_job_runner)]
+
+EmbedderDep = Annotated[Embedder | None, Depends(get_embedder)]
+IndexStoreDep = Annotated[CollectionIndexStore, Depends(get_index_store)]
 
 
 def get_current_user(

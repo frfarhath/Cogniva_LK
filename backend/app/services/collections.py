@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import ConflictError, NotFoundError
 from app.models import Collection, User
 from app.repositories import collections as collections_repo
+from app.retrieval.faiss_store import CollectionIndexStore
 from app.storage.files import DocumentStorage
 
 
@@ -67,15 +68,21 @@ def update_collection(
 
 
 def delete_collection(
-    db: Session, user: User, collection_id: uuid.UUID, *, storage: DocumentStorage
+    db: Session,
+    user: User,
+    collection_id: uuid.UUID,
+    *,
+    storage: DocumentStorage,
+    index_store: CollectionIndexStore | None = None,
 ) -> None:
-    """Delete the collection and everything in it, then its files.
+    """Delete the collection and everything in it, then its files and search index.
 
     The database commit comes first: if file removal fails afterwards we are left with harmless
-    orphan files rather than rows that point at missing files. Later phases extend this to
-    remove the collection's vector index as well.
+    orphan files rather than rows that point at missing files.
     """
     collection = _require(db, user, collection_id)
     collections_repo.delete_by_id(db, collection.id)
     db.commit()
     storage.delete_collection_files(collection_id)
+    if index_store is not None:
+        index_store.delete(collection_id)

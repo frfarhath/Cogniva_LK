@@ -13,11 +13,14 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.errors import ConflictError, NotFoundError, PayloadTooLargeError
+from app.embeddings.base import Embedder
 from app.ingestion.runner import JobRunner
 from app.models import Chunk, Document, DocumentStatus, User
 from app.models.enums import TERMINAL_STATUSES
 from app.repositories import collections as collections_repo
 from app.repositories import documents as documents_repo
+from app.retrieval.faiss_store import CollectionIndexStore
+from app.services import retrieval as retrieval_service
 from app.services import topics as topics_service
 from app.storage.files import DocumentStorage, StagedFile, UploadTooLargeError
 
@@ -295,12 +298,18 @@ def reprocess_document(
 
 
 def delete_document(
-    db: Session, user: User, document_id: uuid.UUID, *, storage: DocumentStorage
+    db: Session,
+    user: User,
+    document_id: uuid.UUID,
+    *,
+    storage: DocumentStorage,
+    index_store: CollectionIndexStore | None = None,
+    embedder: Embedder | None = None,
 ) -> None:
-    """Delete one document, its extracted pages and chunks, and its stored file.
+    """Delete one document, its pages, chunks, vectors and stored file.
 
-    Other documents in the collection are untouched. Later phases extend this to remove the
-    document's vectors and topic links.
+    The database commit comes first. The search index is rebuilt afterwards (best effort), and
+    search ignores hits for chunks that no longer exist in the meantime.
     """
     document = _require_document(db, user, document_id)
     collection_id, stored_filename = document.collection_id, document.stored_filename
@@ -308,3 +317,5 @@ def delete_document(
     topics_service.refresh_collection(db, collection_id)  # drops topics no section uses now
     db.commit()
     storage.delete_document_file(collection_id, stored_filename)
+    if index_store is not None:
+        retrieval_service.refresh_index_best_effort(db, index_store, embedder, collection_id)

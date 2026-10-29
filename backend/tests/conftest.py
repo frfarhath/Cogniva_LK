@@ -41,6 +41,7 @@ from app.db.base import Base  # noqa: E402
 from app.ingestion.pipeline import process_document  # noqa: E402
 from app.ingestion.runner import InlineJobRunner  # noqa: E402
 from app.main import create_app  # noqa: E402
+from app.retrieval.faiss_store import CollectionIndexStore  # noqa: E402
 
 TEST_ISSUER = "https://test-instance.clerk.accounts.dev"
 TEST_AZP = "http://localhost:3000"
@@ -149,10 +150,12 @@ def make_settings(tmp_path, rsa_keys, **overrides) -> Settings:
         "storage_dir": tmp_path / "storage",
         "faiss_dir": tmp_path / "faiss",
         "log_level": "WARNING",
+        "embedding_model": "",
         "clerk_secret_key": "sk_test_dummy_not_a_real_key",
         "clerk_jwt_key": rsa_keys["primary"]["public"],
         "clerk_authorized_parties": TEST_AZP,
         "clerk_issuer": TEST_ISSUER,
+        
     }
     values.update(overrides)
     return Settings(_env_file=None, **values)
@@ -187,15 +190,28 @@ def client_factory(tmp_path, rsa_keys, session_factory):
     """Build apps with custom settings.
 
     inline=False gives a ManualJobRunner (app.state.job_runner).
+    embedder=... turns on embedding and search (default: retrieval off).
     """
     stack = ExitStack()
 
-
-    def build(*, inline: bool = True, **overrides) -> TestClient:
+    def build(*, inline: bool = True, embedder=None, **overrides) -> TestClient:
         app_settings = make_settings(tmp_path, rsa_keys, **overrides)
-        process = partial(process_document, session_factory=session_factory, settings=app_settings)
+        index_store = CollectionIndexStore(app_settings.faiss_dir)
+        process = partial(
+            process_document,
+            session_factory=session_factory,
+            settings=app_settings,
+            embedder=embedder,
+            index_store=index_store,
+        )
         runner = InlineJobRunner(process) if inline else ManualJobRunner(process)
-        application = create_app(app_settings, session_factory=session_factory, job_runner=runner)
+        application = create_app(
+            app_settings,
+            session_factory=session_factory,
+            job_runner=runner,
+            embedder=embedder,
+            index_store=index_store,
+        )
         return stack.enter_context(TestClient(application))  # runs the app lifespan
 
     yield build

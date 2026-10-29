@@ -60,6 +60,22 @@ Limits are configurable (see `.env.example`): file size, files per request, page
 extraction time, chunk size and overlap. Uploads need a `Content-Length` header (browsers and
 Swagger send one).
 
+## Retrieval (embeddings and search)
+
+Set `EMBEDDING_MODEL` (for example `sentence-transformers/all-MiniLM-L6-v2`) to turn retrieval
+on. After a document's text is stored, its chunks are embedded locally, the vectors are saved in
+PostgreSQL (the source of truth) and the collection's FAISS index is rebuilt from them. A blank
+`EMBEDDING_MODEL` switches embedding and search off; uploads still work.
+
+- `POST /api/v1/collections/{id}/search` with `{"query": "...", "top_k": 5, "topic_id": null,
+  "min_score": null}` returns passages with file name, page number, score and text.
+- `GET /api/v1/collections/{id}/index`: chunks, vectors and indexed vectors, and `up_to_date`.
+- `POST /api/v1/collections/{id}/reindex`: embeds missing chunks and rebuilds the index.
+  Run it after changing `EMBEDDING_MODEL` (search answers 409 `index_model_mismatch` until then).
+
+If embedding or indexing fails, the document becomes `partially_failed` (stage `embedding` or
+`indexing`) with its text intact; use `POST /documents/{id}/reprocess` to retry.
+
 ## Tests
 
     uv run pytest -q
@@ -90,3 +106,10 @@ Never rely on `create_all()` outside tests. Phase 3 needs no new migration.
 - Background processing and startup recovery assume a single server process.
 - Deleting a user in Clerk does not delete their data here.
 - `.env` is git-ignored. Never commit real credentials.
+- The first embedding loads the model (and downloads it once). The first upload or search after a
+  restart is slow.
+- all-MiniLM-L6-v2 reads at most 256 word pieces. The default 1000-character chunk is about 250
+  tokens, so keep `CHUNK_SIZE` near 1000 or lower; longer chunks are truncated by the model.
+- The index of a collection is rebuilt from all its vectors after each document change, and
+  reindex runs inside one request. This is fine for study collections but not for very large ones.
+- The FAISS lock and the index cache assume one server process.
