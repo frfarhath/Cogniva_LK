@@ -104,7 +104,10 @@ def test_missing_citations_are_reported(setup, alice):
     client, _, collection_id = setup([reply("Mitochondria produce energy for the cell.")])
     body = ask(client, alice, collection_id).json()
     assert body["status"] == "unverified"
-    assert body["verification"]["uncited_sentences"] == ["Mitochondria produce energy for the cell."]
+    assert body["verification"]
+    assert body["verification"]["uncited_sentences"] == [
+        "Mitochondria produce energy for the cell."
+    ]
 
 
 def test_unusable_model_output_is_a_503_after_one_repair(setup, alice):

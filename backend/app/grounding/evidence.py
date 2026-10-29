@@ -16,7 +16,10 @@ class EvidenceAssessment:
 def assess_evidence(
     scores: Sequence[float], *, min_score: float, min_hits: int
 ) -> EvidenceAssessment:
-    """Scores are cosine similarities. Enough evidence = at least `min_hits` scores >= `min_score`."""
+    """Scores are cosine similarities.
+
+    Enough evidence means at least `min_hits` scores >= `min_score`.
+    """
     if not scores:
         return EvidenceAssessment(False, None, 0, "no_results")
     usable = sum(1 for score in scores if score >= min_score)

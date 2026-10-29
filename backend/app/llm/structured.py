@@ -1,15 +1,12 @@
-# backend/app/llm/structured.py
+﻿# backend/app/llm/structured.py
 """Ask for JSON and validate it against a Pydantic model, with one repair attempt."""
 
 import json
 from collections.abc import Sequence
-from typing import TypeVar
 
 from pydantic import BaseModel
 
 from app.llm.base import ChatMessage, LLMBadResponseError, LLMClient
-
-T = TypeVar("T", bound=BaseModel)
 
 
 def parse_json_object(text: str) -> dict:
@@ -26,7 +23,7 @@ def parse_json_object(text: str) -> dict:
     return value
 
 
-def complete_structured(
+def complete_structured[T: BaseModel](
     client: LLMClient,
     messages: Sequence[ChatMessage],
     model: type[T],

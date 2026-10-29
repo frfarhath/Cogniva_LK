@@ -41,7 +41,7 @@ def _recover_documents(settings: Settings, session_factory, runner: JobRunner) -
     try:
         queued = recover_unfinished_documents(session_factory, runner.submit)
         if queued:
-            logger.info("documents_requeued_at_startup", extra={"count": len(queued)})
+                logger.info("documents_requeued_at_startup", extra={"count": queued})
     except Exception:
         logger.warning("startup_recovery_skipped", exc_info=True)
 

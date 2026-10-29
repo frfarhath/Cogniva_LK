@@ -7,7 +7,9 @@ from typing import Literal, Protocol
 
 
 class LLMError(Exception):
-    """Base class. Messages are safe to show: they never contain prompts, keys or response bodies."""
+    """Base class. Messages are safe to show: they never contain prompts,
+    keys or response bodies.
+    """
 
     retryable = False
     default_message = "The language model request failed."

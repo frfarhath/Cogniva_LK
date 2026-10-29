@@ -13,11 +13,11 @@ from app.auth.clerk import AuthenticationError, ClerkVerifier
 from app.core.config import Settings
 from app.embeddings.base import Embedder
 from app.ingestion.runner import JobRunner
+from app.llm.base import LLMClient
 from app.models import User
 from app.retrieval.faiss_store import CollectionIndexStore
 from app.services.users import get_or_create_user
 from app.storage.files import DocumentStorage
-from app.llm.base import LLMClient
 
 # auto_error=False so we return our own error envelope. This also adds the
 # "Authorize" button to Swagger UI for routes that depend on it.

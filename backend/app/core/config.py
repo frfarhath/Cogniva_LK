@@ -108,6 +108,10 @@ class Settings(BaseSettings):
     llm_temperature: float = Field(default=0.1, ge=0.0, le=2.0)
 
 
+    # Question generation (Phase 8)
+    question_min_chunk_chars: int = Field(default=200, ge=50, le=4000)
+    question_max_context_chars: int = Field(default=8000, ge=500, le=50_000)
+
     @field_validator("log_level", mode="before")
     @classmethod
     def _upper_log_level(cls, value: object) -> object:
@@ -203,7 +207,9 @@ class Settings(BaseSettings):
             if not value:
                 return None
             if not value.isascii():
-                raise ValueError("LLM_API_KEY contains non-ASCII characters. Copy the full key again.")
+                raise ValueError(
+                    "LLM_API_KEY contains non-ASCII characters. Copy the full key again."
+    )
         return value
 
     @field_validator("llm_model")

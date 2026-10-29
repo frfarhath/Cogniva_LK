@@ -67,14 +67,24 @@ def test_success_sends_the_expected_request_and_parses_the_reply():
 
 
 def test_rate_limit_is_retried_and_retry_after_is_honoured():
-    replies = iter([httpx.Response(429, headers={"retry-after": "2"}), httpx.Response(200, json=OK)])
+    replies = iter(
+    [
+        httpx.Response(429, headers={"retry-after": "2"}),
+        httpx.Response(200, json=OK),
+    ]
+    )
     client, sleeps = make(lambda request: next(replies))
     assert call(client).text == "hi there"
     assert sleeps == [2.0]
 
 
 def test_retry_after_is_capped():
-    replies = iter([httpx.Response(429, headers={"retry-after": "999"}), httpx.Response(200, json=OK)])
+    replies = iter(
+    [
+        httpx.Response(429, headers={"retry-after": "999"}),
+        httpx.Response(200, json=OK),
+    ]
+    )
     client, sleeps = make(lambda request: next(replies))
     call(client)
     assert sleeps == [10.0]
@@ -123,8 +133,15 @@ def test_connection_errors_are_unavailable():
 
 
 @pytest.mark.parametrize(
-    ("status", "error"), [(401, LLMAuthError), (403, LLMAuthError), (400, LLMBadRequestError), (404, LLMBadRequestError)]
+    ("status", "error"),
+    [
+        (401, LLMAuthError),
+        (403, LLMAuthError),
+        (400, LLMBadRequestError),
+        (404, LLMBadRequestError),
+    ],
 )
+
 def test_client_errors_are_not_retried_and_never_leak_the_key(status, error):
     calls = []
 

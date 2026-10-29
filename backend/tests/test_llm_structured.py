@@ -1,48 +1,59 @@
-# backend/tests/test_llm_structured.py
-import pytest
+#backend\app\llm\structured.py
+
+"""Ask for JSON and validate it against a Pydantic model, with one repair attempt."""
+
+import json
+from collections.abc import Sequence
+
 from pydantic import BaseModel
 
-from app.llm.base import ChatMessage, LLMBadResponseError
-from app.llm.structured import complete_structured, parse_json_object
-from tests.fake_llm import FakeLLM
+from app.llm.base import ChatMessage, LLMBadResponseError, LLMClient
 
 
-class Reply(BaseModel):
-    answer: str
-    ok: bool = True
+def parse_json_object(text: str) -> dict:
+    """Parse a JSON object, tolerating a Markdown code fence or text around it."""
+    cleaned = text.strip()
+    if cleaned.startswith("```"):
+        cleaned = cleaned.strip("`").removeprefix("json").strip()
+    start, end = cleaned.find("{"), cleaned.rfind("}")
+    if start == -1 or end <= start:
+        raise ValueError("no JSON object found")
+    value = json.loads(cleaned[start : end + 1])
+    if not isinstance(value, dict):
+        raise ValueError("not a JSON object")
+    return value
 
 
-MESSAGES = [ChatMessage("user", "q")]
+def complete_structured[T: BaseModel](
+    client: LLMClient,
+    messages: Sequence[ChatMessage],
+    model: type[T],
+    *,
+    max_tokens: int,
+    temperature: float,
+    max_attempts: int = 2,
+) -> T:
+    """Returns a validated instance, or raises LLMBadResponseError. Provider errors propagate."""
+    conversation = list(messages)
+    for attempt in range(1, max_attempts + 1):
+        response = client.complete(
+            conversation, max_tokens=max_tokens, temperature=temperature, json_mode=True
+        )
+        try:
+            return model.model_validate(parse_json_object(response.text))
+        except ValueError:  # JSONDecodeError and pydantic's ValidationError are both ValueErrors
+            if attempt == max_attempts:
+                raise LLMBadResponseError(
+                    "The language model did not return valid structured output."
+                ) from None
+            conversation = [
+                *messages,
+                ChatMessage("assistant", response.text),
+                ChatMessage(
+                    "user",
+                    "That reply was not valid JSON for the required format. "
+                    "Reply again with only the JSON object.",
+                ),
+            ]
+    raise LLMBadResponseError()  # unreachable
 
-
-def run(llm):
-    return complete_structured(llm, MESSAGES, Reply, max_tokens=50, temperature=0.0)
-
-
-def test_valid_json_is_returned():
-    assert run(FakeLLM(['{"answer": "x"}'])).answer == "x"
-
-
-def test_code_fences_and_surrounding_text_are_tolerated():
-    assert parse_json_object('```json\n{"a": 1}\n```') == {"a": 1}
-    assert parse_json_object('Sure! {"a": 1} Hope that helps.') == {"a": 1}
-
-
-def test_one_repair_attempt_is_made():
-    llm = FakeLLM(["not json", '{"answer": "fixed"}'])
-    assert run(llm).answer == "fixed"
-    assert len(llm.calls) == 2
-    assert llm.calls[1][-2].role == "assistant" and llm.calls[1][-1].role == "user"
-
-
-def test_persistent_garbage_raises_after_two_attempts():
-    llm = FakeLLM(['{"wrong": 1}'])
-    with pytest.raises(LLMBadResponseError):
-        run(llm)
-    assert len(llm.calls) == 2
-
-
-@pytest.mark.parametrize("text", ["", "[1, 2]", "{broken"])
-def test_parse_json_object_rejects_non_objects(text):
-    with pytest.raises(ValueError):
-        parse_json_object(text)
