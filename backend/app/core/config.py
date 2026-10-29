@@ -83,10 +83,22 @@ class Settings(BaseSettings):
     topic_max_sections: int = Field(default=300, ge=10, le=5000)
     topic_heading_size_ratio: float = Field(default=1.15, ge=1.05, le=3.0)
 
+    # Embeddings and retrieval (Phase 5). The model has no default: choose it in .env.
+    embedding_model: str = ""
+    embedding_device: str = "cpu"
+    embedding_batch_size: int = Field(default=32, ge=1, le=512)
+    # E5-family models need "query: " / "passage: ". Not stripped: the trailing space matters.
+    embedding_query_prefix: str = ""
+    embedding_passage_prefix: str = ""
     @field_validator("log_level", mode="before")
     @classmethod
     def _upper_log_level(cls, value: object) -> object:
         return value.upper() if isinstance(value, str) else value
+
+    @field_validator("embedding_model", "embedding_device")
+    @classmethod
+    def _strip_embedding_text(cls, value: str) -> str:
+        return value.strip()
 
     @field_validator("database_url")
     @classmethod

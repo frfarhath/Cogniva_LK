@@ -3,12 +3,14 @@
 
 from app.models.collection import Collection
 from app.models.document import Chunk, Document, DocumentPage
+from app.models.embedding import ChunkEmbedding
 from app.models.enums import DocumentStatus
 from app.models.topic import DocumentSection, Topic, TopicAlias
 from app.models.user import User
 
 __all__ = [
     "Chunk",
+    "ChunkEmbedding",
     "Collection",
     "Document",
     "DocumentPage",
