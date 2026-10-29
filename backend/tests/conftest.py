@@ -194,7 +194,13 @@ def client_factory(tmp_path, rsa_keys, session_factory):
     """
     stack = ExitStack()
 
-    def build(*, inline: bool = True, embedder=None, **overrides) -> TestClient:
+    def build(
+    *,
+    inline: bool = True,
+    embedder=None,
+    llm=None,
+    **overrides,
+) -> TestClient:
         app_settings = make_settings(tmp_path, rsa_keys, **overrides)
         index_store = CollectionIndexStore(app_settings.faiss_dir)
         process = partial(
@@ -211,6 +217,7 @@ def client_factory(tmp_path, rsa_keys, session_factory):
             job_runner=runner,
             embedder=embedder,
             index_store=index_store,
+            llm=llm,
         )
         return stack.enter_context(TestClient(application))  # runs the app lifespan
 

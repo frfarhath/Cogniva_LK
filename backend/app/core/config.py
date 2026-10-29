@@ -90,6 +90,24 @@ class Settings(BaseSettings):
     # E5-family models need "query: " / "passage: ". Not stripped: the trailing space matters.
     embedding_query_prefix: str = ""
     embedding_passage_prefix: str = ""
+
+   # Grounding and answers (Phase 6)
+    evidence_min_score: float = Field(default=0.30, ge=-1.0, le=1.0)
+    evidence_min_hits: int = Field(default=1, ge=1, le=20)
+    faithfulness_min_support: float = Field(default=0.6, ge=0.0, le=1.0)
+    answer_max_context_chars: int = Field(default=6000, ge=500, le=50_000)
+
+    # LLM provider (Phase 7). The model has no default: choose it in .env.
+    llm_provider: Literal["groq"] = "groq"
+    llm_api_key: SecretStr | None = None
+    llm_model: str = ""
+    llm_base_url: str = "https://api.groq.com/openai/v1"
+    llm_timeout_seconds: float = Field(default=30.0, ge=1.0, le=300.0)
+    llm_max_retries: int = Field(default=2, ge=0, le=5)
+    llm_max_output_tokens: int = Field(default=800, ge=16, le=8000)
+    llm_temperature: float = Field(default=0.1, ge=0.0, le=2.0)
+
+
     @field_validator("log_level", mode="before")
     @classmethod
     def _upper_log_level(cls, value: object) -> object:
@@ -174,6 +192,36 @@ class Settings(BaseSettings):
             if not self.clerk_issuer:
                 raise ValueError("CLERK_ISSUER must be set when APP_ENV=production")
         return self
+
+    @field_validator("llm_api_key", mode="before")
+    @classmethod
+    def _clean_llm_key(cls, value: object) -> object:
+        if isinstance(value, SecretStr):
+            value = value.get_secret_value()
+        if isinstance(value, str):
+            value = value.strip()
+            if not value:
+                return None
+            if not value.isascii():
+                raise ValueError("LLM_API_KEY contains non-ASCII characters. Copy the full key again.")
+        return value
+
+    @field_validator("llm_model")
+    @classmethod
+    def _strip_llm_model(cls, value: str) -> str:
+        return value.strip()
+
+    @field_validator("llm_base_url")
+    @classmethod
+    def _check_llm_base_url(cls, value: str) -> str:
+        value = value.strip().rstrip("/")
+        if not value.startswith(("https://", "http://")):
+            raise ValueError("LLM_BASE_URL must start with https:// (or http:// for local tests)")
+        return value
+
+    @property
+    def llm_configured(self) -> bool:
+        return self.llm_api_key is not None and bool(self.llm_model)
 
     @property
     def cors_origins_list(self) -> list[str]:

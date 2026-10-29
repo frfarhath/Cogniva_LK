@@ -17,6 +17,7 @@ from app.models import User
 from app.retrieval.faiss_store import CollectionIndexStore
 from app.services.users import get_or_create_user
 from app.storage.files import DocumentStorage
+from app.llm.base import LLMClient
 
 # auto_error=False so we return our own error envelope. This also adds the
 # "Authorize" button to Swagger UI for routes that depend on it.
@@ -57,6 +58,11 @@ def get_embedder(request: Request) -> Embedder | None:
 def get_index_store(request: Request) -> CollectionIndexStore:
     return request.app.state.index_store
 
+def get_llm(request: Request) -> LLMClient | None:
+    return request.app.state.llm
+
+
+
 
 DbSession = Annotated[Session, Depends(get_db_session)]
 SettingsDep = Annotated[Settings, Depends(get_app_settings)]
@@ -65,7 +71,7 @@ RunnerDep = Annotated[JobRunner, Depends(get_job_runner)]
 
 EmbedderDep = Annotated[Embedder | None, Depends(get_embedder)]
 IndexStoreDep = Annotated[CollectionIndexStore, Depends(get_index_store)]
-
+LLMDep = Annotated[LLMClient | None, Depends(get_llm)]
 
 def get_current_user(
     request: Request,

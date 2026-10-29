@@ -76,6 +76,26 @@ PostgreSQL (the source of truth) and the collection's FAISS index is rebuilt fro
 If embedding or indexing fails, the document becomes `partially_failed` (stage `embedding` or
 `indexing`) with its text intact; use `POST /documents/{id}/reprocess` to retry.
 
+## Grounded answers (phases 6 and 7)
+
+`POST /api/v1/collections/{id}/answer` with `{"question": "...", "top_k": 5, "topic_id": null}`.
+Needs `EMBEDDING_MODEL`, `LLM_API_KEY` and `LLM_MODEL`; otherwise it returns 503.
+
+1. Search the collection. If fewer than `EVIDENCE_MIN_HITS` passages reach `EVIDENCE_MIN_SCORE`
+   the status is `insufficient_evidence` and the LLM is **not** called.
+2. The LLM gets only the passages above the threshold, numbered S1, S2, ..., and must cite them.
+3. The reply is checked: every sentence needs a valid citation, quoted text must exist in the
+   cited source, and each sentence's content words must be found in its cited sources
+   (`FAITHFULNESS_MIN_SUPPORT`). Status is `answered` or `unverified` (with a report).
+
+`POST /api/v1/collections/{id}/evaluation/retrieval` scores search against labelled queries
+(hit@k, recall@k, precision@k, ndcg@k, MRR). Label relevant pages as `document_id` + `page_number`.
+
+LLM calls use a timeout and at most `LLM_MAX_RETRIES` retries (timeouts, connection errors, 429
+and 5xx only). Errors map to 429 `llm_rate_limited`, 504 `llm_timeout` or 503 `llm_unavailable`.
+Prompts, answers and keys are never logged.
+
+
 ## Tests
 
     uv run pytest -q
@@ -113,3 +133,7 @@ Never rely on `create_all()` outside tests. Phase 3 needs no new migration.
 - The index of a collection is rebuilt from all its vectors after each document change, and
   reindex runs inside one request. This is fine for study collections but not for very large ones.
 - The FAISS lock and the index cache assume one server process.
+- The faithfulness check is lexical (it cannot judge meaning), its stop-word list is
+English only, sentence splitting can mis-split abbreviations such as "e.g.", and answering is
+synchronous with no per-user rate limit yet. Pick the evidence threshold with the evaluation
+endpoint rather than trusting the 0.30 default.
