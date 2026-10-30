@@ -1,0 +1,106 @@
+/**
+ * frontend/src/styles/theme.css
+ * Theme variables for the application.
+ */
+/* THE ONLY FILE THAT MAY CONTAIN LITERAL COLORS (enforced by src/test/tokens.test.ts).
+   Edit values here and the whole app follows. */
+
+:root {
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Sinhala', 'Noto Sans Tamil', sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-2xl: clamp(1.6rem, 1.2rem + 1.6vw, 2.25rem);
+  --leading: 1.6;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+
+  --focus-width: 3px;
+  --focus-offset: 3px;
+  --motion-duration: 180ms;
+  --motion-ease: ease;
+  --content-max: 1120px;
+}
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --color-bg: #e4e9f2;
+  --color-bg-gradient-end: #eef1f8;
+  --color-surface: #e9eef6;
+  --color-surface-inset: #dfe5ef;
+  --color-text: #1c2434;
+  --color-text-muted: #4a5569;
+  --color-accent: #3a56d4;
+  --color-accent-contrast: #ffffff;
+  --color-accent-soft: #d5dcf6;
+  --color-focus: #1f3bb3;
+  --color-border: #c6cfdf;
+
+  --color-success: #17693a;
+  --color-success-bg: #d3ecdc;
+  --color-warning: #7a4a00;
+  --color-warning-bg: #f4e4c2;
+  --color-danger: #a1262d;
+  --color-danger-bg: #f5d5d7;
+  --color-info: #1f4f99;
+  --color-info-bg: #d3e1f6;
+
+  --shadow-light: rgba(255, 255, 255, 0.9);
+  --shadow-dark: rgba(143, 156, 184, 0.55);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg: #1b1f2a;
+  --color-bg-gradient-end: #222735;
+  --color-surface: #202533;
+  --color-surface-inset: #181c26;
+  --color-text: #e8ecf5;
+  --color-text-muted: #aab3c5;
+  --color-accent: #93a9ff;
+  --color-accent-contrast: #10152a;
+  --color-accent-soft: #2c3560;
+  --color-focus: #c2cfff;
+  --color-border: #343b4f;
+
+  --color-success: #7fd8a1;
+  --color-success-bg: #1c3a2a;
+  --color-warning: #f0c36d;
+  --color-warning-bg: #40330f;
+  --color-danger: #ff9ea3;
+  --color-danger-bg: #44202a;
+  --color-info: #9cc0ff;
+  --color-info-bg: #1f3355;
+
+  --shadow-light: rgba(60, 68, 92, 0.45);
+  --shadow-dark: rgba(8, 10, 16, 0.75);
+}
+
+:root {
+  /* Soft UI shadows are composed from the two per-theme shadow colors. */
+  --shadow-raised: 8px 8px 18px var(--shadow-dark), -8px -8px 18px var(--shadow-light);
+  --shadow-raised-sm: 4px 4px 9px var(--shadow-dark), -4px -4px 9px var(--shadow-light);
+  --shadow-inset: inset 4px 4px 9px var(--shadow-dark), inset -4px -4px 9px var(--shadow-light);
+  --shadow-pressed: inset 3px 3px 7px var(--shadow-dark), inset -3px -3px 7px var(--shadow-light);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-duration: 0.01ms;
+  }
+}
