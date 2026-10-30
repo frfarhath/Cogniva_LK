@@ -1,0 +1,18 @@
+/**frontend/src/features/documents/documents.css**/
+.dropzone {
+  display: grid; gap: var(--space-2); justify-items: center; text-align: center;
+  padding: var(--space-6) var(--space-4); border-radius: var(--radius-lg);
+  background: var(--color-surface-inset); box-shadow: var(--shadow-inset);
+  border: 2px dashed var(--color-border); cursor: pointer;
+}
+.dropzone--active { border-color: var(--color-accent); }
+.dropzone:focus-within { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset); }
+.dropzone input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.file-list, .doc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.file-list li, .doc-list li {
+  display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap;
+  padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); box-shadow: var(--shadow-inset);
+}
+.doc-list__main { display: grid; gap: var(--space-1); min-width: 0; flex: 1 1 14rem; }
+.doc-list__name { font-weight: 600; overflow-wrap: anywhere; }
+.doc-list__error { color: var(--color-danger); font-size: var(--text-sm); overflow-wrap: anywhere; }

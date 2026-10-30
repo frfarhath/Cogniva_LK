@@ -50,3 +50,8 @@
 }
 .badge--ok { color: var(--color-success); background: var(--color-success-bg); }
 .badge--fail { color: var(--color-danger); background: var(--color-danger-bg); }
+.badge--success { color: var(--color-success); background: var(--color-success-bg); }
+.badge--warning { color: var(--color-warning); background: var(--color-warning-bg); }
+.badge--error { color: var(--color-danger); background: var(--color-danger-bg); }
+.badge--info { color: var(--color-info); background: var(--color-info-bg); }
+.btn--danger { color: var(--color-danger); }

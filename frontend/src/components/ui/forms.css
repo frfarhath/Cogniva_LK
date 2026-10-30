@@ -1,0 +1,29 @@
+/**frontend/src/components/ui/forms.css**/
+.field { display: grid; gap: var(--space-2); }
+.field__label { font-weight: 600; }
+.field__control {
+  width: 100%; font: inherit; color: var(--color-text);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-inset); border: 2px solid transparent;
+  border-radius: var(--radius-md); box-shadow: var(--shadow-inset);
+}
+.field__control[aria-invalid='true'] { border-color: var(--color-danger); }
+.field__control:focus-visible { outline-offset: 0; }
+textarea.field__control { min-height: 5.5rem; resize: vertical; }
+.field__hint { color: var(--color-text-muted); font-size: var(--text-sm); }
+.field__error { color: var(--color-danger); font-size: var(--text-sm); font-weight: 600; }
+.form { display: grid; gap: var(--space-4); }
+.form__actions { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+
+.overlay {
+  position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: var(--space-4);
+  background: var(--color-bg); opacity: 0.97;
+}
+.dialog {
+  width: min(28rem, 100%); background: var(--color-surface);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-raised); padding: var(--space-5);
+}
+.pagination { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-5); }
+.stack { display: grid; gap: var(--space-3); }
+.row { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
+.muted { color: var(--color-text-muted); }

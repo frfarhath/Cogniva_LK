@@ -1,0 +1,8 @@
+/**frontend/src/features/collections/collections.css**/
+.page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-5); }
+.section { margin-top: var(--space-6); }
+.collection-card { display: grid; gap: var(--space-2); text-decoration: none; color: var(--color-text); transition: box-shadow var(--motion-duration) var(--motion-ease); }
+.collection-card:hover { box-shadow: var(--shadow-pressed); }
+.collection-card h3 { margin: 0; color: var(--color-accent); overflow-wrap: anywhere; }
+.collection-card p { margin: 0; color: var(--color-text-muted); overflow-wrap: anywhere; }
+.empty { text-align: center; padding: var(--space-6) var(--space-4); color: var(--color-text-muted); }
