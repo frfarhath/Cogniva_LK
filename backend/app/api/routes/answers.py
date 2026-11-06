@@ -29,7 +29,7 @@ router = APIRouter(tags=["answers"])
     response_model=AnswerResponse,
     summary="Answer a question from the collection's documents, with verified citations",
     responses={
-        404: {"description": "Collection or topic not found"},
+        404: {"description": "Collection, topic or document not found"},
         429: {"description": "The language model is rate limited"},
         503: {
             "description": "Answering or search is not configured, or the model is unavailable"
@@ -61,6 +61,7 @@ def answer_question(
         question=payload.question,
         top_k=payload.top_k,
         topic_id=payload.topic_id,
+        document_id=payload.document_id,
         embedder=embedder,
         index_store=index_store,
         llm=llm,

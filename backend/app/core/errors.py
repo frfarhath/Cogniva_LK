@@ -55,12 +55,19 @@ class PayloadTooLargeError(AppError):
     default_message = "The request is too large."
 
 
+class RateLimitError(AppError):
+    status_code = 429
+    code = "rate_limited"
+    default_message = "Too many requests. Please try again later."
+
+
 class ServiceUnavailableError(AppError):
     status_code = 503
     code = "service_unavailable"
     default_message = "A required service is temporarily unavailable."
 
 
+# Fixed: this dict used to end with a stray backslash that glued it to the next line.
 _HTTP_CODES = {
     400: "bad_request",
     401: "unauthorized",
@@ -72,12 +79,7 @@ _HTTP_CODES = {
     413: "payload_too_large",
     422: "validation_error",
     429: "rate_limited",
-}\
-
-class RateLimitError(AppError):
-    status_code = 429
-    code = "rate_limited"
-    default_message = "Too many requests. Please try again later."
+}
 
 
 def _request_id(request: Request) -> str:

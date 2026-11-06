@@ -105,7 +105,7 @@ def test_grounded_mcq_is_stored_with_provenance(setup, alice):
     system, user = llm.calls[0]
     assert "ONLY" in system.content
     assert '<source id="S1" file="notes.pdf" page="1">' in user.content
-    assert "Write 5 multiple-choice questions." in user.content
+    assert "Write 10 multiple-choice questions." in user.content
 
     answer = client.get(f"{QUESTIONS}/{question['id']}/answer", headers=alice).json()
     assert (answer["correct_index"], answer["answer"]) == (0, "Mitochondria")

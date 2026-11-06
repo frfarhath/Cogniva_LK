@@ -38,7 +38,7 @@ class DocumentSection(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         CheckConstraint("ordinal >= 0", name="ordinal_non_negative"),
         CheckConstraint("level >= 1", name="level_positive"),
         CheckConstraint("start_page >= 1 AND end_page >= start_page", name="page_range_valid"),
-        CheckConstraint("method IN ('outline', 'heading')", name="method_valid"),
+        CheckConstraint("method IN ('outline', 'heading', 'toc')", name="method_valid"),
         Index("ix_document_sections_normalized_title", "normalized_title"),
     )
 

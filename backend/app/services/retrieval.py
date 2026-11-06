@@ -16,7 +16,9 @@ from app.core.errors import ConflictError, NotFoundError, ServiceUnavailableErro
 from app.embeddings.base import Embedder, EmbeddingError
 from app.models import User
 from app.repositories import collections as collections_repo
+from app.repositories import documents as documents_repo
 from app.repositories import embeddings as embeddings_repo
+from app.repositories import scope as scope_repo
 from app.repositories import topics as topics_repo
 from app.retrieval.faiss_store import CollectionIndexStore, IndexStoreError
 
@@ -201,8 +203,12 @@ def search(
     min_score: float | None,
     embedder: Embedder | None,
     index_store: CollectionIndexStore,
+    document_id: uuid.UUID | None = None,
 ) -> list[SearchResult]:
-    """The best chunks of one collection for a question, optionally limited to one topic."""
+    """The best chunks of one collection for a question.
+
+    Optionally limited to one topic and/or one document (both limits apply together).
+    """
     _require_collection(db, user, collection_id)
     embedder = require_embedder(embedder)
 
@@ -212,6 +218,12 @@ def search(
         if topic is None or topic.collection_id != collection_id:
             raise NotFoundError("Topic not found.")
         allowed = embeddings_repo.topic_chunk_ids(db, topic_id)
+    if document_id is not None:
+        document = documents_repo.get_owned(db, user.id, document_id)
+        if document is None or document.collection_id != collection_id:
+            raise NotFoundError("Document not found.")
+        in_document = scope_repo.document_chunk_ids(db, document_id)
+        allowed = in_document if allowed is None else allowed & in_document
 
     info = index_store.info(collection_id)
     if info is None:

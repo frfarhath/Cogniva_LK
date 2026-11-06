@@ -18,6 +18,7 @@ export interface RequestOptions {
 export interface ApiClient {
   get<T>(path: string, options?: RequestOptions): Promise<T>;
   post<T>(path: string, options?: RequestOptions): Promise<T>;
+  put<T>(path: string, options?: RequestOptions): Promise<T>;
   patch<T>(path: string, options?: RequestOptions): Promise<T>;
   delete<T>(path: string, options?: RequestOptions): Promise<T>;
 }
@@ -29,11 +30,19 @@ export interface ApiClientConfig {
   fetchImpl?: typeof fetch;
 }
 
-function buildUrl(baseUrl: string, path: string, query?: RequestOptions['query']): string {
+function buildUrl(
+  baseUrl: string,
+  path: string,
+  query?: RequestOptions['query'],
+): string {
   const url = new URL(baseUrl + (path.startsWith('/') ? path : `/${path}`));
+
   for (const [key, value] of Object.entries(query ?? {})) {
-    if (value !== undefined && value !== null) url.searchParams.set(key, String(value));
+    if (value !== undefined && value !== null) {
+      url.searchParams.set(key, String(value));
+    }
   }
+
   return url.toString();
 }
 
@@ -47,11 +56,15 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
     options: RequestOptions,
     freshToken: boolean,
   ): Promise<T> {
-    const headers: Record<string, string> = { Accept: 'application/json' };
+    const headers: Record<string, string> = {
+      Accept: 'application/json',
+    };
+
     if (options.auth !== false) {
       const token = config.getToken
         ? await config.getToken(freshToken ? { skipCache: true } : undefined)
         : null;
+
       if (!token) {
         throw new ApiError({
           status: 401,
@@ -59,9 +72,12 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
           message: 'Authentication required.',
         });
       }
+
       headers.Authorization = `Bearer ${token}`;
     }
+
     let body: BodyInit | undefined;
+
     if (options.form) {
       body = options.form;
     } else if (options.json !== undefined) {
@@ -71,47 +87,88 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
 
     const controller = new AbortController();
     let timedOut = false;
+
     const timer = setTimeout(() => {
       timedOut = true;
       controller.abort();
     }, options.timeoutMs ?? defaultTimeout);
+
     const onCallerAbort = () => controller.abort();
+
     options.signal?.addEventListener('abort', onCallerAbort);
-    if (options.signal?.aborted) controller.abort();
+
+    if (options.signal?.aborted) {
+      controller.abort();
+    }
 
     try {
-      const response = await doFetch(buildUrl(config.baseUrl, path, options.query), {
-        method,
-        headers,
-        body,
-        signal: controller.signal,
-      });
+      const response = await doFetch(
+        buildUrl(config.baseUrl, path, options.query),
+        {
+          method,
+          headers,
+          body,
+          signal: controller.signal,
+        },
+      );
+
       const text = await response.text();
-      if (!response.ok) throw errorFromResponse(response.status, text);
-      if (response.status === 204 || text === '') return undefined as T;
+
+      if (!response.ok) {
+        throw errorFromResponse(response.status, text);
+      }
+
+      if (response.status === 204 || text === '') {
+        return undefined as T;
+      }
+
       return JSON.parse(text) as T;
     } catch (error) {
-      if (error instanceof ApiError) throw error;
-      if (timedOut) {
-        throw new ApiError({ status: 0, code: 'timeout', message: 'The request timed out.' });
+      if (error instanceof ApiError) {
+        throw error;
       }
-      if (options.signal?.aborted) throw error; // caller cancelled: let it propagate untouched
-      throw new ApiError({ status: 0, code: 'network_error', message: 'Network error.' });
+
+      if (timedOut) {
+        throw new ApiError({
+          status: 0,
+          code: 'timeout',
+          message: 'The request timed out.',
+        });
+      }
+
+      if (options.signal?.aborted) {
+        throw error;
+      }
+
+      throw new ApiError({
+        status: 0,
+        code: 'network_error',
+        message: 'Network error.',
+      });
     } finally {
       clearTimeout(timer);
       options.signal?.removeEventListener('abort', onCallerAbort);
     }
   }
 
-  async function request<T>(method: string, path: string, options: RequestOptions = {}): Promise<T> {
+  async function request<T>(
+    method: string,
+    path: string,
+    options: RequestOptions = {},
+  ): Promise<T> {
     try {
       return await attempt<T>(method, path, options, false);
     } catch (error) {
-      // Session tokens last ~60 s. The backend rejects an expired token before any handler
-      // runs, so retrying once with a fresh token cannot duplicate a write.
-      if (error instanceof ApiError && error.code === 'token_expired' && options.auth !== false) {
+      // The backend rejects expired tokens before executing the handler.
+      // A single retry with a fresh token therefore cannot duplicate a write.
+      if (
+        error instanceof ApiError &&
+        error.code === 'token_expired' &&
+        options.auth !== false
+      ) {
         return attempt<T>(method, path, options, true);
       }
+
       throw error;
     }
   }
@@ -119,6 +176,7 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
   return {
     get: (path, options) => request('GET', path, options),
     post: (path, options) => request('POST', path, options),
+    put: (path, options) => request('PUT', path, options),
     patch: (path, options) => request('PATCH', path, options),
     delete: (path, options) => request('DELETE', path, options),
   };

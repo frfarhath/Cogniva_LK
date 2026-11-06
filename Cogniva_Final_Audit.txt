@@ -1,0 +1,2382 @@
+
+
+========== frontend\src\api\types.ts ==========
+
+// frontend/src/api/types.ts
+
+/** Types copied from backend/app/schemas. Only add a type when its endpoint is wired up. */
+
+export interface MeResponse {
+  id: string;
+  clerk_user_id: string;
+  created_at: string;
+}
+
+export interface ReadyResponse {
+  status: 'ready' | 'not_ready';
+  checks: Record<string, 'ok' | 'failed'>;
+}
+
+export interface Page<T> {
+  items: T[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+// ---- Collections ----
+
+export interface Collection {
+  id: string;
+  name: string;
+  description: string | null;
+  document_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+// ---- Documents ----
+
+export type DocumentStatus =
+  | 'pending'
+  | 'validating'
+  | 'extracting'
+  | 'chunking'
+  | 'embedding'
+  | 'indexing'
+  | 'extracting_topics'
+  | 'ready'
+  | 'partially_failed'
+  | 'failed';
+
+export interface DocumentError {
+  stage: string | null;
+  code: string;
+  message: string | null;
+}
+
+export interface DocumentSummary {
+  id: string;
+  collection_id: string;
+  original_filename: string;
+  size_bytes: number;
+  page_count: number | null;
+  status: DocumentStatus;
+  error: DocumentError | null;
+  created_at: string;
+  processed_at: string | null;
+}
+
+export interface UploadResult {
+  filename: string;
+  outcome: 'accepted' | 'duplicate' | 'rejected';
+  document_id: string | null;
+  error_code: string | null;
+  message: string | null;
+}
+
+export interface UploadResponse {
+  accepted: number;
+  duplicates: number;
+  rejected: number;
+  results: UploadResult[];
+}
+
+export interface DocumentStatusResponse {
+  id: string;
+  status: DocumentStatus;
+  is_terminal: boolean;
+  error: DocumentError | null;
+  page_count: number | null;
+  chunk_count: number;
+  processing_attempts: number;
+  processed_at: string | null;
+  updated_at: string;
+}
+
+export interface DocumentDetail extends DocumentSummary {
+  sha256: string;
+  chunk_count: number;
+  processing_attempts: number;
+  updated_at: string;
+}
+
+
+// ---- Document Statistics and Quiz Progress ----
+
+export interface TopicProgress {
+  topic_id: string | null;
+  topic_name: string | null;
+  attempts: number;
+  correct: number;
+  accuracy: number;
+}
+
+export interface ProgressResponse {
+  attempts: number;
+  correct: number;
+  accuracy: number;
+  questions_attempted: number;
+  questions_total: number;
+  topics: TopicProgress[];
+}
+
+export interface DocumentStats {
+  document_id: string;
+  filename: string;
+  status: DocumentStatus;
+  page_count: number | null;
+  chunk_count: number;
+  messages: number;
+  questions_total: number;
+  mcq_questions: number;
+  short_answer_questions: number;
+  attempts: number;
+  correct: number;
+  accuracy: number;
+  questions_attempted: number;
+}
+
+// ---- Topics ----
+
+export interface DocumentTopic {
+  topic_id: string;
+  topic_name: string;
+  section_title: string;
+  level: number;
+  start_page: number;
+  end_page: number;
+}
+
+export interface TopicSummary {
+  id: string;
+  collection_id: string;
+  name: string;
+  is_user_edited: boolean;
+  document_count: number;
+  section_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TopicSource {
+  document_id: string;
+  document_filename: string;
+  section_title: string;
+  level: number;
+  start_page: number;
+  end_page: number;
+  method: string;
+}
+
+export interface RefreshResponse {
+  created: number;
+  removed: number;
+  total: number;
+}
+
+// ---- Practice Questions ----
+
+export type QuestionKind = 'mcq' | 'short_answer';
+
+export interface QuestionOrigin {
+  document_id: string;
+  document_filename: string;
+  page_number: number;
+}
+
+export interface QuestionSource extends QuestionOrigin {
+  chunk_id: string | null;
+  excerpt: string;
+}
+
+export interface QuestionResponse {
+  id: string;
+  collection_id: string;
+  kind: QuestionKind;
+  question: string;
+  options: string[] | null;
+  topic_id: string | null;
+  source: QuestionOrigin;
+  created_at: string;
+}
+
+export interface QuestionAnswer {
+  id: string;
+  kind: QuestionKind;
+  correct_index: number | null;
+  answer: string;
+  explanation: string;
+  source: QuestionSource;
+}
+
+export interface AttemptResponse {
+  id: string;
+  question_id: string;
+  is_correct: boolean;
+  score: number;
+  selected_index: number | null;
+  response_text: string | null;
+  created_at: string;
+  kind: QuestionKind;
+  correct_index: number | null;
+  correct_answer: string;
+  explanation: string;
+  source: QuestionSource;
+}
+
+export interface AttemptSummary {
+  id: string;
+  question_id: string;
+  is_correct: boolean;
+  score: number;
+  selected_index: number | null;
+  response_text: string | null;
+  created_at: string;
+}
+
+// ---- Question Generation ----
+
+export interface GenerateResponse {
+  requested: number;
+  created: number;
+  skipped_duplicates: number;
+  rejected: number;
+  model: string;
+  questions: QuestionResponse[];
+}
+
+// ---- Document Chat ----
+
+export interface ChatSource {
+  source_id: string;
+  chunk_id: string;
+  document_id: string;
+  document_filename: string;
+  page_number: number;
+  score: number;
+  content: string;
+}
+
+export interface ChatVerification {
+  citations_valid: boolean;
+  faithful: boolean;
+  supported_ratio: number;
+}
+
+export type ChatStatus =
+  | 'answered'
+  | 'unverified'
+  | 'insufficient_evidence';
+
+export interface ChatMessage {
+  id: string;
+  document_id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  status: ChatStatus | null;
+  note: string | null;
+  top_score: number | null;
+  topic_id: string | null;
+  model: string | null;
+  sources: ChatSource[];
+  verification: ChatVerification | null;
+  created_at: string;
+}
+
+export interface ChatExchangeResponse {
+  user_message: ChatMessage;
+  assistant_message: ChatMessage;
+}
+
+
+========== frontend\src\hooks\useResource.ts ==========
+
+//frontend/src/hooks/useResource.ts
+import { useCallback, useEffect, useState } from 'react';
+
+export type ResourceState<T> =
+  | { status: 'loading' }
+  | { status: 'success'; data: T }
+  | { status: 'error'; error: unknown };
+
+export interface ResourceOptions<T> {
+  /** Re-fetch silently every `refreshMs` while `shouldRefresh(data)` is true. Keep both stable. */
+  refreshMs?: number;
+  shouldRefresh?: (data: T) => boolean;
+}
+
+/** `load` must be referentially stable (wrap it in useCallback). */
+export function useResource<T>(load: (signal: AbortSignal) => Promise<T>, options?: ResourceOptions<T>) {
+  const refreshMs = options?.refreshMs;
+  const shouldRefresh = options?.shouldRefresh;
+  const [state, setState] = useState<ResourceState<T>>({ status: 'loading' });
+  const [nonce, setNonce] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    load(controller.signal)
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        setState({ status: 'success', data });
+        if (refreshMs && shouldRefresh?.(data)) timer = setTimeout(() => setNonce((n) => n + 1), refreshMs);
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) setState({ status: 'error', error });
+      });
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [load, nonce, refreshMs, shouldRefresh]);
+
+  /** Show the loading state, then fetch again. */
+  const reload = useCallback(() => {
+    setState({ status: 'loading' });
+    setNonce((n) => n + 1);
+  }, []);
+  /** Fetch again without flashing the loading state. */
+  const refresh = useCallback(() => setNonce((n) => n + 1), []);
+
+  return { state, reload, refresh };
+}
+
+
+========== frontend\src\features\session\SessionProgress.tsx ==========
+
+
+//frontend/src/features/session/SessionProgress.tsx
+import { useCallback } from 'react';
+import { getDocument } from '../../api/endpoints';
+import { useApi } from '../../auth/ApiProvider';
+import { ResourceBody } from '../../components/ResourceBody';
+import { Card } from '../../components/ui/Card';
+import { useResource } from '../../hooks/useResource';
+import '../features.css';
+
+export function SessionProgress({ documentId }: { documentId: string }) {
+  const api = useApi();
+
+  const load = useCallback(
+    (signal: AbortSignal) => getDocument(api, documentId, signal),
+    [api, documentId],
+  );
+
+  const { state, reload } = useResource(load);
+
+  const stat = (label: string, value: string | number) => (
+    <div className="stat" key={label}>
+      <dt className="muted">{label}</dt>
+      <dd>{value}</dd>
+    </div>
+  );
+
+  return (
+    <Card title="PDF Information">
+      <ResourceBody state={state} reload={reload}>
+        {(document) => (
+          <div className="stack">
+            <dl className="stats">
+              {stat('Filename', document.original_filename)}
+              {stat('Processing status', document.status)}
+              {stat('Pages', document.page_count ?? 'Not available')}
+              {stat('Text chunks', document.chunk_count)}
+              {stat('Processing attempts', document.processing_attempts)}
+            </dl>
+          </div>
+        )}
+      </ResourceBody>
+    </Card>
+  );
+}
+
+
+
+========== frontend\src\features\session\SessionPage.tsx ==========
+
+//frontend/src/features/session/SessionPage.tsx
+import { useCallback, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { getDocument } from '../../api/endpoints';
+import type { DocumentSummary } from '../../api/types';
+import { useApi } from '../../auth/ApiProvider';
+import { ResourceBody } from '../../components/ResourceBody';
+import { Card } from '../../components/ui/Card';
+import { Notice } from '../../components/ui/Notice';
+import { POLL_MS } from '../../config/limits';
+import { useResource } from '../../hooks/useResource';
+import { useTopicParam } from '../../hooks/useTopicParam';
+import { isTerminal } from '../../lib/documentStatus';
+import { StatusBadge } from '../documents/StatusBadge';
+import '../features.css';
+import { DocumentTopicSelect } from './DocumentTopicSelect';
+import { QuizTab } from './QuizTab';
+import { SessionChat } from './SessionChat';
+import { SessionProgress } from './SessionProgress';
+
+type Tab = 'chat' | 'quiz' | 'progress';
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'chat', label: 'Chat' },
+  { id: 'quiz', label: 'Quiz' },
+  { id: 'progress', label: 'Progress' },
+];
+const processing = (d: DocumentSummary) => !isTerminal(d.status);
+
+export function SessionPage() {
+  const { collectionId = '', documentId = '' } = useParams();
+  const api = useApi();
+  const load = useCallback((s: AbortSignal) => getDocument(api, documentId, s), [api, documentId]);
+  const { state, reload } = useResource(load, { refreshMs: POLL_MS, shouldRefresh: processing });
+  const [tab, setTab] = useState<Tab>('chat');
+  const [topicId, setTopicId] = useTopicParam();
+  const back = `/collections/${collectionId}`;
+
+  return (
+    <ResourceBody state={state} reload={reload}>
+      {(doc) => {
+        const usable = doc.status === 'ready' || doc.status === 'partially_failed';
+        return (
+          <>
+            <p><Link to={back}>← Back to collection</Link></p>
+            <div className="page-head">
+              <h1>{doc.original_filename}</h1>
+              <StatusBadge status={doc.status} />
+            </div>
+
+            {!usable ? (
+              <Card>
+                <Notice kind={doc.status === 'failed' ? 'error' : 'info'}>
+                  {doc.status === 'failed'
+                    ? 'This PDF could not be processed. Go back and use Reprocess or upload it again.'
+                    : 'This PDF is still being processed. This page updates automatically.'}
+                </Notice>
+              </Card>
+            ) : (
+              <>
+                <nav className="tabs" role="tablist" aria-label="Session">
+                  {TABS.map((t) => (
+                    <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}>
+                      {t.label}
+                    </button>
+                  ))}
+                </nav>
+
+                {tab !== 'progress' ? (
+                  <div className="inline-form" style={{ marginBottom: 'var(--space-4)' }}>
+                    <DocumentTopicSelect documentId={documentId} value={topicId} onChange={setTopicId} />
+                  </div>
+                ) : null}
+
+                {tab === 'chat' ? <SessionChat collectionId={collectionId} documentId={documentId} topicId={topicId} /> : null}
+                {tab === 'quiz' ? <QuizTab collectionId={collectionId} documentId={documentId} topicId={topicId} /> : null}
+                {tab === 'progress' ? <SessionProgress documentId={documentId} /> : null}
+              </>
+            )}
+          </>
+        );
+      }}
+    </ResourceBody>
+  );
+}
+
+
+========== frontend\src\features\session\QuizTab.tsx ==========
+
+//frontend/src/features/session/QuizTab.tsx
+import { useState, type FormEvent } from 'react';
+
+import {
+  generateQuestions,
+  listQuestions,
+  submitAttempt,
+} from '../../api/endpoints';
+
+import { ApiError, describeError } from '../../api/errors';
+import type {
+  AttemptResponse,
+  QuestionKind,
+  QuestionResponse,
+} from '../../api/types';
+
+import { useApi } from '../../auth/ApiProvider';
+import { Button } from '../../components/ui/Button';
+import { Card } from '../../components/ui/Card';
+import { Notice } from '../../components/ui/Notice';
+import { SelectField } from '../../components/ui/SelectField';
+import { TextField } from '../../components/ui/TextField';
+import { useCooldown } from '../../hooks/useCooldown';
+import { formatPercent } from '../../lib/numbers';
+import { AnswerFeedback } from './PracticeThread';
+
+import '../features.css';
+
+function shuffleQuestions(questions: QuestionResponse[]): QuestionResponse[] {
+  const shuffled = [...questions];
+
+  for (let i = shuffled.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j]!, shuffled[i]!];
+  }
+
+  return shuffled;
+}
+
+function QuizQuestion({
+  question,
+  number,
+  total,
+  onNext,
+}: {
+  question: QuestionResponse;
+  number: number;
+  total: number;
+  onNext: (correct: boolean) => void;
+}) {
+  const api = useApi();
+  const mcq = question.kind === 'mcq';
+
+  const [selected, setSelected] = useState<number | null>(null);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<AttemptResponse | null>(null);
+
+  async function check() {
+    setBusy(true);
+    setError(null);
+
+    try {
+      setResult(
+        await submitAttempt(
+          api,
+          question.id,
+          mcq
+            ? { selectedIndex: selected ?? undefined }
+            : { responseText: text.trim() },
+        ),
+      );
+    } catch (e) {
+      setError(describeError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card title={`Question ${number} of ${total}`}>
+      <div className="stack">
+        {mcq ? (
+          <fieldset className="options" disabled={busy || result !== null}>
+            <legend>
+              <strong>{question.question}</strong>
+            </legend>
+
+            {(question.options ?? []).map((option, i) => {
+              const state = result
+                ? i === result.correct_index
+                  ? ' option--correct'
+                  : i === result.selected_index
+                    ? ' option--wrong'
+                    : ''
+                : '';
+
+              return (
+                <label key={i} className={`option${state}`}>
+                  <input
+                    type="radio"
+                    name={`quiz-${question.id}`}
+                    checked={selected === i}
+                    onChange={() => setSelected(i)}
+                  />
+                  <span>{option}</span>
+                </label>
+              );
+            })}
+          </fieldset>
+        ) : (
+          <>
+            <p>
+              <strong>{question.question}</strong>
+            </p>
+
+            <TextField
+              label="Your answer"
+              multiline
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              disabled={busy || result !== null}
+            />
+          </>
+        )}
+
+        {error ? <Notice kind="error">{error}</Notice> : null}
+
+        {result ? <AnswerFeedback result={result} /> : null}
+
+        <div>
+          {result ? (
+            <Button
+              variant="primary"
+              onClick={() => onNext(result.is_correct)}
+            >
+              {number === total ? 'Finish' : 'Next question'}
+            </Button>
+          ) : (
+            <Button
+              variant="primary"
+              onClick={() => void check()}
+              disabled={
+                busy || (mcq ? selected === null : !text.trim())
+              }
+            >
+              {busy ? 'Checking…' : 'Check answer'}
+            </Button>
+          )}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+export function QuizTab({
+  collectionId,
+  documentId,
+  topicId,
+}: {
+  collectionId: string;
+  documentId: string;
+  topicId: string;
+}) {
+  const api = useApi();
+
+  const [kind, setKind] = useState<QuestionKind>('mcq');
+  const [count, setCount] = useState('5');
+  const [countError, setCountError] = useState<string | undefined>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [questions, setQuestions] = useState<QuestionResponse[] | null>(null);
+  const [index, setIndex] = useState(0);
+  const [correct, setCorrect] = useState(0);
+  const [done, setDone] = useState(false);
+
+  const { cooling, start } = useCooldown(15_000);
+
+  async function begin(event: FormEvent) {
+    event.preventDefault();
+
+    if (busy || cooling) return;
+
+    const n = Number(count);
+
+    if (!Number.isInteger(n) || n < 1 || n > 10) {
+      setCountError('Enter a whole number from 1 to 10.');
+      return;
+    }
+
+    setCountError(undefined);
+    setBusy(true);
+    setError(null);
+
+    try {
+      const generated = await generateQuestions(api, collectionId, {
+        kind,
+        count: n,
+        topicId: topicId || undefined,
+        documentId,
+      });
+
+      let pool = generated.questions;
+
+      // If generation did not produce enough questions, reuse existing
+      // questions belonging to this PDF and the selected topic/type.
+      if (pool.length < n) {
+        try {
+          const existing = await listQuestions(api, collectionId, {
+            limit: 100,
+            offset: 0,
+            documentId,
+            topicId: topicId || undefined,
+            kind,
+          });
+
+          const have = new Set(pool.map((question) => question.id));
+
+          const extra = shuffleQuestions(
+            existing.items.filter((question) => !have.has(question.id)),
+          );
+
+          pool = [...pool, ...extra].slice(0, n);
+        } catch {
+          // Keep any successfully generated questions if loading the
+          // existing question pool fails.
+        }
+      }
+
+      if (pool.length === 0) {
+        setError('No questions are available yet. Try another topic or type.');
+      } else {
+        setQuestions(pool);
+        setIndex(0);
+        setCorrect(0);
+        setDone(false);
+      }
+    } catch (e) {
+      setError(describeError(e));
+
+      if (
+        e instanceof ApiError &&
+        (e.code === 'llm_rate_limited' || e.code === 'rate_limited')
+      ) {
+        start();
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (questions && done) {
+    return (
+      <Card title="Quiz finished">
+        <div className="stack">
+          <p>
+            <strong>
+              {correct} / {questions.length}
+            </strong>{' '}
+            correct ({formatPercent(correct / questions.length)}).
+          </p>
+
+          <div
+            className="bar"
+            role="img"
+            aria-label={`Score ${formatPercent(correct / questions.length)}`}
+          >
+            <div
+              className="bar__fill"
+              style={{
+                width: formatPercent(correct / questions.length),
+              }}
+            />
+          </div>
+
+          <div>
+            <Button
+              variant="primary"
+              onClick={() => {
+                setQuestions(null);
+                setDone(false);
+              }}
+            >
+              New quiz
+            </Button>
+          </div>
+        </div>
+      </Card>
+    );
+  }
+
+  if (questions) {
+    return (
+      <QuizQuestion
+        key={questions[index]!.id}
+        question={questions[index]!}
+        number={index + 1}
+        total={questions.length}
+        onNext={(isCorrect) => {
+          setCorrect((current) => current + (isCorrect ? 1 : 0));
+
+          if (index + 1 >= questions.length) {
+            setDone(true);
+          } else {
+            setIndex(index + 1);
+          }
+        }}
+      />
+    );
+  }
+
+  return (
+    <Card title="Quiz on this PDF">
+      <form className="form" onSubmit={(e) => void begin(e)} noValidate>
+        <div className="inline-form">
+          <SelectField
+            label="Type"
+            value={kind}
+            onChange={(e) => setKind(e.target.value as QuestionKind)}
+            options={[
+              { value: 'mcq', label: 'Multiple choice' },
+              { value: 'short_answer', label: 'Short answer' },
+            ]}
+          />
+
+          <TextField
+            label="How many (1–10)"
+            type="number"
+            inputMode="numeric"
+            value={count}
+            onChange={(e) => setCount(e.target.value)}
+            error={countError}
+          />
+        </div>
+
+        <p className="muted">
+          Uses the topic selected above (or the whole PDF). Your score counts
+          toward Progress. Existing questions may be reused when new questions
+          cannot be generated.
+        </p>
+
+        {error ? <Notice kind="error">{error}</Notice> : null}
+
+        <div>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={busy || cooling}
+          >
+            {busy
+              ? 'Generating… this can take a minute'
+              : cooling
+                ? 'Please wait a moment…'
+                : 'Start quiz'}
+          </Button>
+        </div>
+      </form>
+    </Card>
+  );
+}
+
+
+========== frontend\src\features\session\SessionChat.tsx ==========
+
+//frontend/src/features/session/SessionChat.tsx
+import { useState } from 'react';
+import { generateQuestions } from '../../api/endpoints';
+import { ApiError, describeError } from '../../api/errors';
+import { useApi } from '../../auth/ApiProvider';
+import { Button } from '../../components/ui/Button';
+import { Notice } from '../../components/ui/Notice';
+import { useCooldown } from '../../hooks/useCooldown';
+import { Conversation } from '../chat/ChatTab';
+import { PracticeThread } from './PracticeThread';
+
+export function SessionChat({ collectionId, documentId, topicId }: { collectionId: string; documentId: string; topicId: string }) {
+  const api = useApi();
+  const [version, setVersion] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [summary, setSummary] = useState<string | null>(null);
+  const { cooling, start } = useCooldown(15_000);
+
+  async function generate() {
+    if (busy || cooling) return;
+    setBusy(true); setError(null); setSummary(null);
+    try {
+      const r = await generateQuestions(api, collectionId, { kind: 'mcq', count: 5, topicId: topicId || undefined, documentId });
+      setSummary(r.created > 0
+        ? `${r.created} new question${r.created === 1 ? '' : 's'} added to the chat.`
+        : 'No new questions could be made (duplicates or not enough text). Try another topic.');
+      setVersion((v) => v + 1);
+      requestAnimationFrame(() => document.getElementById('practice-anchor')?.scrollIntoView?.({ block: 'start' }));
+    } catch (e) {
+      setError(describeError(e));
+      if (e instanceof ApiError && (e.code === 'llm_rate_limited' || e.code === 'rate_limited')) start();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="stack">
+      {error ? <Notice kind="error">{error}</Notice> : null}
+      {summary ? <Notice kind="info">{summary}</Notice> : null}
+      <Conversation
+        key={documentId}
+        documentId={documentId}
+        topicId={topicId}
+        actions={<Button onClick={() => void generate()} disabled={busy || cooling}>
+          {busy ? 'Generating…' : cooling ? 'Please wait…' : 'Generate 5 questions'}
+        </Button>}
+        afterMessages={<PracticeThread collectionId={collectionId} documentId={documentId} version={version} />}
+      />
+    </div>
+  );
+}
+
+
+========== frontend\src\features\session\PracticeThread.tsx ==========
+
+//frontend/src/features/session/PracticeThread.tsx
+import { useCallback, useState } from 'react';
+import { getQuestionAnswer, listQuestions, submitAttempt } from '../../api/endpoints';
+import { describeError } from '../../api/errors';
+import type { AttemptResponse, QuestionAnswer, QuestionResponse } from '../../api/types';
+import { useApi } from '../../auth/ApiProvider';
+import { Button } from '../../components/ui/Button';
+import { Notice } from '../../components/ui/Notice';
+import { TextField } from '../../components/ui/TextField';
+import { useResource } from '../../hooks/useResource';
+import { formatPercent } from '../../lib/numbers';
+import '../features.css';
+import '../chat/chat.css';
+
+export function AnswerFeedback({ result }: { result: AttemptResponse }) {
+  const short = result.kind === 'short_answer';
+  return (
+    <div className="stack" aria-live="polite">
+      <Notice kind={result.is_correct ? 'success' : 'error'}>
+        {result.is_correct ? 'Correct.' : 'Not correct.'}
+        {short ? ` Word-overlap score ${formatPercent(result.score)}.` : ''}
+      </Notice>
+      <p><strong>Correct answer:</strong> {result.correct_answer}</p>
+      {short ? <p className="muted">Short answers are graded by matching words; compare with the expected answer yourself.</p> : null}
+      <p><strong>Explanation:</strong> {result.explanation}</p>
+      <details>
+        <summary>Source: {result.source.document_filename}, page {result.source.page_number}</summary>
+        <p className="passage__text">{result.source.excerpt}</p>
+      </details>
+    </div>
+  );
+}
+
+function Turn({ question }: { question: QuestionResponse }) {
+  const api = useApi();
+  const [selected, setSelected] = useState<number | null>(null);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<AttemptResponse | null>(null);
+  const [revealed, setRevealed] = useState<QuestionAnswer | null>(null);
+  const mcq = question.kind === 'mcq';
+  const canCheck = mcq ? selected !== null : text.trim().length > 0;
+
+  async function run(fn: () => Promise<void>) {
+    setBusy(true); setError(null);
+    try { await fn(); } catch (e) { setError(describeError(e)); } finally { setBusy(false); }
+  }
+  const check = () => run(async () =>
+    setResult(await submitAttempt(api, question.id, mcq ? { selectedIndex: selected ?? undefined } : { responseText: text.trim() })));
+  const reveal = () => run(async () => setRevealed(await getQuestionAnswer(api, question.id)));
+
+  return (
+    <>
+      <article className="chat__msg chat__msg--user">
+        <div className="chat__meta"><strong>Practice question</strong><span className="muted">page {question.source.page_number}</span></div>
+        {mcq ? (
+          <fieldset className="options" disabled={busy || result !== null}>
+            <legend><strong>{question.question}</strong></legend>
+            {(question.options ?? []).map((option, i) => {
+              const state = result ? (i === result.correct_index ? ' option--correct' : i === result.selected_index ? ' option--wrong' : '') : '';
+              return (
+                <label key={i} className={`option${state}`}>
+                  <input type="radio" name={`q-${question.id}`} checked={selected === i} onChange={() => setSelected(i)} />
+                  <span>{option}</span>
+                </label>
+              );
+            })}
+          </fieldset>
+        ) : (
+          <>
+            <p><strong>{question.question}</strong></p>
+            <TextField label="Your answer" multiline value={text} onChange={(e) => setText(e.target.value)} disabled={busy || result !== null} />
+          </>
+        )}
+        {error ? <Notice kind="error">{error}</Notice> : null}
+        {!result ? (
+          <div className="row">
+            <Button variant="primary" onClick={() => void check()} disabled={busy || !canCheck}>Check my answer</Button>
+            {!revealed ? <Button onClick={() => void reveal()} disabled={busy}>Show answer</Button> : null}
+          </div>
+        ) : null}
+      </article>
+
+      {result ? (
+        <article className="chat__msg chat__msg--assistant"><AnswerFeedback result={result} /></article>
+      ) : revealed ? (
+        <article className="chat__msg chat__msg--assistant">
+          <p><strong>Answer:</strong> {revealed.answer}</p>
+          <p><strong>Explanation:</strong> {revealed.explanation}</p>
+        </article>
+      ) : null}
+    </>
+  );
+}
+
+export function PracticeThread({ collectionId, documentId, version }: { collectionId: string; documentId: string; version: number }) {
+  const api = useApi();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const load = useCallback((s: AbortSignal) => listQuestions(api, collectionId, { limit: 50, offset: 0, documentId }, s), [api, collectionId, documentId, version]);
+  const { state } = useResource(load);
+  if (state.status !== 'success' || state.data.items.length === 0) return null;
+  const ordered = [...state.data.items].reverse(); // API is newest-first; chat reads oldest-first
+  return (
+    <>
+      <div id="practice-anchor" className="chat__meta muted">— Practice questions —</div>
+      {ordered.map((q) => <Turn key={q.id} question={q} />)}
+    </>
+  );
+}
+
+
+========== frontend\src\features\session\DocumentTopicSelect.tsx ==========
+
+//frontend/src/features/session/DocumentTopicSelect.tsx
+import { useCallback, useEffect, useMemo } from 'react';
+import { listDocumentTopics } from '../../api/endpoints';
+import { useApi } from '../../auth/ApiProvider';
+import { SelectField } from '../../components/ui/SelectField';
+import { useResource } from '../../hooks/useResource';
+
+/** Topics found in THIS pdf only. '' = whole document. */
+export function DocumentTopicSelect({ documentId, value, onChange }: {
+  documentId: string; value: string; onChange: (id: string) => void;
+}) {
+  const api = useApi();
+  const load = useCallback((s: AbortSignal) => listDocumentTopics(api, documentId, s), [api, documentId]);
+  const { state } = useResource(load);
+
+  const topics = useMemo(() => {
+    const seen = new Map<string, string>();
+    if (state.status === 'success') for (const t of state.data) if (!seen.has(t.topic_id)) seen.set(t.topic_id, t.topic_name);
+    return [...seen];
+  }, [state]);
+
+  useEffect(() => {
+    if (state.status === 'success' && value && !topics.some(([id]) => id === value)) onChange('');
+  }, [state, topics, value, onChange]);
+
+  return (
+    <SelectField
+      label="Topic"
+      value={value}
+      disabled={state.status === 'loading'}
+      onChange={(e) => onChange(e.target.value)}
+      options={[
+        { value: '', label: topics.length ? 'Whole document' : 'Whole document (no topics detected)' },
+        ...topics.map(([id, name]) => ({ value: id, label: name })),
+      ]}
+    />
+  );
+}
+
+
+========== frontend\src\features\chat\ChatTab.tsx ==========
+
+// frontend/src/features/chat/ChatTab.tsx
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
+
+import {
+  askDocument,
+  clearChat,
+  editChatMessage,
+  getChatHistory,
+} from '../../api/endpoints';
+
+import { ApiError, describeError } from '../../api/errors';
+import type { ChatMessage } from '../../api/types';
+import { useApi } from '../../auth/ApiProvider';
+import { ResourceBody } from '../../components/ResourceBody';
+import { Button } from '../../components/ui/Button';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { Notice } from '../../components/ui/Notice';
+import { TextField } from '../../components/ui/TextField';
+import { useCooldown } from '../../hooks/useCooldown';
+import { useResource } from '../../hooks/useResource';
+import { parseCitations } from '../../lib/citations';
+import { formatDate } from '../../lib/format';
+import { PassageCard } from '../search/PassageCard';
+import '../features.css';
+import './chat.css';
+
+const TOP_K = 5;
+const COOLDOWN_MS = 15_000;
+
+export function AssistantBody({ message }: { message: ChatMessage }) {
+  const [open, setOpen] = useState(false);
+
+  const bySource = new Map(
+    message.sources.map((s) => [s.source_id, s]),
+  );
+
+  function jump(sourceId: string) {
+    setOpen(true);
+
+    requestAnimationFrame(() =>
+      document
+        .getElementById(`source-${message.id}-${sourceId}`)
+        ?.focus(),
+    );
+  }
+
+  if (message.status === 'insufficient_evidence') {
+    return <Notice kind="info">{message.content}</Notice>;
+  }
+
+  return (
+    <div className="stack">
+      {message.status === 'unverified' ? (
+        <Notice kind="warning">
+          {message.note ??
+            'Some statements could not be verified. Treat this answer with caution.'}
+        </Notice>
+      ) : null}
+
+      <div className="answer-text">
+        {message.content
+          .split('\n')
+          .filter(Boolean)
+          .map((line, i) => (
+            <p key={i}>
+              {parseCitations(line).map((seg, j) =>
+                seg.type === 'text' ? (
+                  <span key={j}>{seg.value}</span>
+                ) : (
+                  <span key={j}>
+                    {seg.ids.map((sid) => {
+                      const s = bySource.get(sid);
+
+                      return (
+                        <button
+                          key={sid}
+                          type="button"
+                          className="cite"
+                          onClick={() => jump(sid)}
+                          aria-label={
+                            s
+                              ? `Source ${sid}: ${s.document_filename}, page ${s.page_number}`
+                              : `Source ${sid} (not found)`
+                          }
+                        >
+                          {sid}
+                        </button>
+                      );
+                    })}
+                  </span>
+                ),
+              )}
+            </p>
+          ))}
+      </div>
+
+      {message.sources.length > 0 ? (
+        <details
+          open={open}
+          onToggle={(e) => setOpen(e.currentTarget.open)}
+        >
+          <summary>Sources ({message.sources.length})</summary>
+
+          <ul
+            className="list"
+            aria-label="Sources"
+            style={{ marginTop: 'var(--space-3)' }}
+          >
+            {message.sources.map((s) => (
+              <PassageCard
+                key={s.source_id}
+                id={`source-${message.id}-${s.source_id}`}
+                label={s.source_id}
+                filename={s.document_filename}
+                page={s.page_number}
+                score={s.score}
+                content={s.content}
+              />
+            ))}
+          </ul>
+        </details>
+      ) : null}
+
+      {message.verification ? (
+        <p className="muted">
+          Citations valid:{' '}
+          {message.verification.citations_valid ? '✓' : '✕'} · wording
+          found in sources:{' '}
+          {message.verification.faithful ? '✓' : '✕'}. This check
+          compares wording only.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export function Conversation({
+  documentId,
+  topicId,
+  actions,
+  afterMessages,
+}: {
+  documentId: string;
+  topicId: string;
+  actions?: ReactNode;
+  afterMessages?: ReactNode;
+}) {
+  const api = useApi();
+
+  const load = useCallback(
+    (signal: AbortSignal) =>
+      getChatHistory(
+        api,
+        documentId,
+        { limit: 200, offset: 0 },
+        signal,
+      ),
+    [api, documentId],
+  );
+
+  const { state, reload, refresh } = useResource(load);
+
+  const [question, setQuestion] = useState('');
+  const [formError, setFormError] = useState<string | undefined>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editText, setEditText] = useState('');
+  const [editError, setEditError] = useState<string | undefined>();
+
+  const [confirmClear, setConfirmClear] = useState(false);
+
+  const { cooling, start } = useCooldown(COOLDOWN_MS);
+  const endRef = useRef<HTMLDivElement>(null);
+
+  const count =
+    state.status === 'success' ? state.data.items.length : 0;
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [count]);
+
+  /** Runs one LLM-backed call. Never retried automatically; rate limits start a cooldown. */
+  async function run(
+    action: () => Promise<unknown>,
+    onDone: () => void,
+  ) {
+    if (busy || cooling) return;
+
+    setBusy(true);
+    setError(null);
+
+    try {
+      await action();
+      onDone();
+      refresh();
+    } catch (e) {
+      setError(describeError(e));
+
+      if (
+        e instanceof ApiError &&
+        (e.code === 'llm_rate_limited' || e.code === 'rate_limited')
+      ) {
+        start();
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function validate(text: string): string | undefined {
+    if (!text.trim()) return 'Enter a question.';
+    if (text.length > 1000) return 'Use at most 1000 characters.';
+    return undefined;
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+
+    const problem = validate(question);
+    setFormError(problem);
+
+    if (problem) return;
+
+    void run(
+      () =>
+        askDocument(api, documentId, {
+          question: question.trim(),
+          topK: TOP_K,
+          topicId: topicId || undefined,
+        }),
+      () => setQuestion(''),
+    );
+  }
+
+  function saveEdit(event: FormEvent) {
+    event.preventDefault();
+
+    if (!editingId) return;
+
+    const problem = validate(editText);
+    setEditError(problem);
+
+    if (problem) return;
+
+    void run(
+      () =>
+        editChatMessage(api, documentId, editingId, {
+          question: editText.trim(),
+          topK: TOP_K,
+          topicId: topicId || undefined,
+        }),
+      () => setEditingId(null),
+    );
+  }
+
+  async function clear() {
+    setBusy(true);
+
+    try {
+      await clearChat(api, documentId);
+      refresh();
+    } catch (e) {
+      setError(describeError(e));
+    } finally {
+      setBusy(false);
+      setConfirmClear(false);
+    }
+  }
+
+  return (
+    <div className="stack">
+      <ResourceBody state={state} reload={reload}>
+        {(page) =>
+          page.items.length === 0 ? (
+            <>
+              <div className="empty">
+                <p>
+                  <strong>No messages yet.</strong>
+                </p>
+                <p>
+                  Ask a question about this document. Follow-ups such as
+                  “explain that more simply” work too.
+                </p>
+              </div>
+
+              <div className="chat">
+                {afterMessages}
+              </div>
+            </>
+          ) : (
+            <div
+              className="chat"
+              role="log"
+              aria-label="Conversation"
+            >
+              {page.items.map((m) => (
+                <article
+                  key={m.id}
+                  className={`chat__msg chat__msg--${m.role}`}
+                >
+                  <div className="chat__meta">
+                    <strong>
+                      {m.role === 'user' ? 'You' : 'Assistant'}
+                    </strong>
+
+                    <span className="muted">
+                      {formatDate(m.created_at)}
+                    </span>
+                  </div>
+
+                  {m.role === 'assistant' ? (
+                    <AssistantBody message={m} />
+                  ) : editingId === m.id ? (
+                    <form
+                      className="form"
+                      onSubmit={saveEdit}
+                      noValidate
+                    >
+                      <TextField
+                        label="Edit your question"
+                        multiline
+                        value={editText}
+                        onChange={(e) =>
+                          setEditText(e.target.value)
+                        }
+                        error={editError}
+                        hint="This question and every message after it will be replaced."
+                      />
+
+                      <div className="form__actions">
+                        <Button
+                          type="submit"
+                          variant="primary"
+                          disabled={busy || cooling}
+                        >
+                          {busy ? 'Thinking…' : 'Save and re-ask'}
+                        </Button>
+
+                        <Button
+                          onClick={() => setEditingId(null)}
+                          disabled={busy}
+                        >
+                          Cancel
+                        </Button>
+                      </div>
+                    </form>
+                  ) : (
+                    <>
+                      <p className="passage__text">{m.content}</p>
+
+                      <div>
+                        <Button
+                          disabled={busy}
+                          onClick={() => {
+                            setEditingId(m.id);
+                            setEditText(m.content);
+                            setEditError(undefined);
+                          }}
+                          aria-label={`Edit question: ${m.content.slice(0, 40)}`}
+                        >
+                          Edit
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                </article>
+              ))}
+
+              {afterMessages}
+
+              <div ref={endRef} />
+            </div>
+          )
+        }
+      </ResourceBody>
+
+      {error ? <Notice kind="error">{error}</Notice> : null}
+
+      <form className="form" onSubmit={submit} noValidate>
+        <TextField
+          label="Your question"
+          multiline
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+          error={formError}
+          hint="Answers use only this document and cite its pages."
+        />
+
+        <div className="form__actions">
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={busy || cooling}
+          >
+            {busy
+              ? 'Thinking… this can take up to a minute'
+              : cooling
+                ? 'Please wait a moment…'
+                : 'Send'}
+          </Button>
+
+          {actions}
+
+          {count > 0 ? (
+            <Button
+              variant="danger"
+              onClick={() => setConfirmClear(true)}
+              disabled={busy}
+            >
+              Clear conversation
+            </Button>
+          ) : null}
+        </div>
+      </form>
+
+      {confirmClear ? (
+        <ConfirmDialog
+          title="Clear this conversation?"
+          message="All messages about this document will be permanently deleted."
+          confirmLabel="Clear conversation"
+          busy={busy}
+          onConfirm={() => void clear()}
+          onCancel={() => setConfirmClear(false)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+
+
+========== backend\app\api\routes\stats.py ==========
+
+# backend/app/api/routes/stats.py
+"""Study dashboard endpoints."""
+
+import uuid
+
+from fastapi import APIRouter
+
+from app.api.dependencies import CurrentUser, DbSession
+from app.schemas.study import CollectionStats, DocumentStats
+from app.services import stats as stats_service
+
+router = APIRouter(tags=["stats"])
+
+
+@router.get(
+    "/documents/{document_id}/stats",
+    response_model=DocumentStats,
+    summary="Messages, questions and quiz accuracy of one document",
+)
+def document_stats(document_id: uuid.UUID, user: CurrentUser, db: DbSession) -> DocumentStats:
+    return stats_service.document_stats(db, user, document_id)
+
+
+@router.get(
+    "/collections/{collection_id}/stats",
+    response_model=CollectionStats,
+    summary="Dashboard totals of a collection, plus one row per document",
+)
+def collection_stats(
+    collection_id: uuid.UUID, user: CurrentUser, db: DbSession
+) -> CollectionStats:
+    return stats_service.collection_stats(db, user, collection_id)
+
+
+
+========== backend\app\api\routes\attempts.py ==========
+
+
+# backend/app/api/routes/attempts.py
+"""Quiz attempt endpoints. Route handlers stay thin; rules live in the service layer."""
+
+import uuid
+from typing import Annotated
+
+from fastapi import APIRouter, Query, Response
+
+from app.api.dependencies import CurrentUser, DbSession, PaginationDep
+from app.schemas.attempt import (
+    AttemptRequest,
+    AttemptResponse,
+    AttemptSummary,
+    ProgressResponse,
+    TopicProgress,
+    accuracy,
+    to_attempt_response,
+    to_attempt_summary,
+)
+from app.schemas.common import Page
+from app.services import attempts as attempts_service
+
+router = APIRouter(tags=["attempts"])
+
+
+def _to_response(progress: attempts_service.Progress) -> ProgressResponse:
+    """Convert service-layer progress into its API response schema."""
+    return ProgressResponse(
+        attempts=progress.attempts,
+        correct=progress.correct,
+        accuracy=accuracy(progress.correct, progress.attempts),
+        questions_attempted=progress.questions_attempted,
+        questions_total=progress.questions_total,
+        topics=[
+            TopicProgress(
+                topic_id=row.topic_id,
+                topic_name=row.topic_name,
+                attempts=row.attempts,
+                correct=row.correct,
+                accuracy=accuracy(row.correct, row.attempts),
+            )
+            for row in progress.topics
+        ],
+    )
+
+
+@router.post(
+    "/questions/{question_id}/attempts",
+    response_model=AttemptResponse,
+    status_code=201,
+    summary="Answer a question: returns the grade, the correct answer and the explanation",
+    description=(
+        "Multiple choice: send `selected_index`. Short answer: send `response_text`; it is "
+        "graded by word overlap with the expected answer, so show the expected answer too."
+    ),
+    responses={
+        404: {"description": "Question not found"},
+        422: {"description": "The response does not fit the question's kind"},
+    },
+)
+def submit_attempt(
+    question_id: uuid.UUID,
+    payload: AttemptRequest,
+    user: CurrentUser,
+    db: DbSession,
+) -> AttemptResponse:
+    attempt, question, filename = attempts_service.submit_attempt(
+        db,
+        user,
+        question_id,
+        selected_index=payload.selected_index,
+        response_text=payload.response_text,
+    )
+    return to_attempt_response(attempt, question, filename)
+
+
+@router.get(
+    "/collections/{collection_id}/attempts",
+    response_model=Page[AttemptSummary],
+    summary="List your attempts in a collection, newest first",
+)
+def list_attempts(
+    collection_id: uuid.UUID,
+    user: CurrentUser,
+    db: DbSession,
+    pagination: PaginationDep,
+    question_id: Annotated[
+        uuid.UUID | None,
+        Query(description="Only this question."),
+    ] = None,
+) -> Page[AttemptSummary]:
+    items, total = attempts_service.list_attempts(
+        db,
+        user,
+        collection_id,
+        question_id=question_id,
+        limit=pagination.limit,
+        offset=pagination.offset,
+    )
+
+    return Page[AttemptSummary](
+        items=[to_attempt_summary(item) for item in items],
+        total=total,
+        limit=pagination.limit,
+        offset=pagination.offset,
+    )
+
+
+@router.get(
+    "/collections/{collection_id}/progress",
+    response_model=ProgressResponse,
+    summary="Accuracy overall and per topic",
+)
+def get_progress(
+    collection_id: uuid.UUID,
+    user: CurrentUser,
+    db: DbSession,
+) -> ProgressResponse:
+    progress = attempts_service.get_progress(db, user, collection_id)
+    return _to_response(progress)
+
+
+@router.get(
+    "/documents/{document_id}/progress",
+    response_model=ProgressResponse,
+    summary="Accuracy overall and per topic for ONE document",
+)
+def get_document_progress(
+    document_id: uuid.UUID,
+    user: CurrentUser,
+    db: DbSession,
+) -> ProgressResponse:
+    progress = attempts_service.get_document_progress(
+        db,
+        user,
+        document_id,
+    )
+    return _to_response(progress)
+
+
+@router.delete(
+    "/collections/{collection_id}/attempts",
+    status_code=204,
+    summary="Reset your progress in a collection (questions are kept)",
+)
+def reset_progress(
+    collection_id: uuid.UUID,
+    user: CurrentUser,
+    db: DbSession,
+) -> Response:
+    attempts_service.reset_progress(db, user, collection_id)
+    return Response(status_code=204)
+
+
+
+========== backend\app\api\routes\questions.py ==========
+
+# backend/app/api/routes/questions.py
+"""Question endpoints. Route handlers stay thin; rules live in the service layer."""
+
+import uuid
+from typing import Annotated
+
+from fastapi import APIRouter, Query, Request, Response
+
+from app.api.dependencies import CurrentUser, DbSession, LLMDep, PaginationDep, SettingsDep
+from app.schemas.common import Page
+from app.schemas.question import (
+    GenerateQuestionsRequest,
+    GenerateQuestionsResponse,
+    QuestionAnswerResponse,
+    QuestionKind,
+    QuestionResponse,
+    to_answer,
+    to_question,
+)
+from app.schemas.study import DocumentQuestionsRequest
+from app.services import questions as questions_service
+
+router = APIRouter(tags=["questions"])
+
+_GENERATE_ERRORS = {
+    404: {"description": "Collection, topic or document not found"},
+    409: {"description": "No processed text to write questions from"},
+    429: {"description": "The language model is rate limited"},
+    503: {"description": "Generation is not configured, or the model is unavailable"},
+    504: {"description": "The language model timed out"},
+}
+
+
+def _generation_response(
+    requested: int, response: Response, result: questions_service.GenerationResult
+) -> GenerateQuestionsResponse:
+    if not result.created:
+        response.status_code = 200
+    return GenerateQuestionsResponse(
+        requested=requested,
+        created=len(result.created),
+        skipped_duplicates=result.skipped_duplicates,
+        rejected=result.rejected,
+        model=result.model,
+        questions=[to_question(question, name) for question, name in result.created],
+    )
+
+
+@router.post(
+    "/collections/{collection_id}/questions/generate",
+    response_model=GenerateQuestionsResponse,
+    status_code=201,
+    summary="Generate practice questions from the collection's documents",
+    description=(
+        "Returns 201 when at least one question was stored, otherwise 200 (for example when "
+        "all generated questions were duplicates or failed validation). Questions never "
+        "include answers; use `GET /questions/{id}/answer`. Near-duplicates of earlier "
+        "questions are skipped, and each question is linked to the topic of its page."
+    ),
+    responses=_GENERATE_ERRORS,
+)
+def generate_questions(
+    collection_id: uuid.UUID,
+    payload: GenerateQuestionsRequest,
+    response: Response,
+    request: Request,
+    user: CurrentUser,
+    db: DbSession,
+    llm: LLMDep,
+    settings: SettingsDep,
+) -> GenerateQuestionsResponse:
+    request.app.state.llm_rate_limiter.check(
+        str(user.id),
+        settings.llm_rate_limit_per_minute,
+    )
+
+    result = questions_service.generate_questions(
+        db,
+        user,
+        collection_id,
+        kind=payload.kind,
+        count=payload.count,
+        topic_id=payload.topic_id,
+        document_id=payload.document_id,
+        llm=llm,
+        settings=settings,
+    )
+    return _generation_response(payload.count, response, result)
+
+
+@router.post(
+    "/documents/{document_id}/questions/generate",
+    response_model=GenerateQuestionsResponse,
+    status_code=201,
+    summary="Generate practice questions (MCQ or short answer) from ONE document",
+    responses=_GENERATE_ERRORS,
+)
+def generate_document_questions(
+    document_id: uuid.UUID,
+    payload: DocumentQuestionsRequest,
+    response: Response,
+    request: Request,
+    user: CurrentUser,
+    db: DbSession,
+    llm: LLMDep,
+    settings: SettingsDep,
+) -> GenerateQuestionsResponse:
+    request.app.state.llm_rate_limiter.check(
+        str(user.id),
+        settings.llm_rate_limit_per_minute,
+    )
+    result = questions_service.generate_for_document(
+        db,
+        user,
+        document_id,
+        kind=payload.kind,
+        count=payload.count,
+        topic_id=payload.topic_id,
+        llm=llm,
+        settings=settings,
+    )
+    return _generation_response(payload.count, response, result)
+
+
+@router.delete(
+    "/documents/{document_id}/questions",
+    status_code=204,
+    summary="Delete the questions generated from one document (and their attempts)",
+)
+def reset_document_questions(document_id: uuid.UUID, user: CurrentUser, db: DbSession) -> Response:
+    questions_service.reset_document_questions(db, user, document_id)
+    return Response(status_code=204)
+
+
+@router.get(
+    "/collections/{collection_id}/questions",
+    response_model=Page[QuestionResponse],
+    summary="List a collection's questions (without answers)",
+)
+def list_questions(
+    collection_id: uuid.UUID,
+    user: CurrentUser,
+    db: DbSession,
+    pagination: PaginationDep,
+    kind: Annotated[QuestionKind | None, Query(description="Only this kind.")] = None,
+    document_id: Annotated[uuid.UUID | None, Query(description="Only this document.")] = None,
+    topic_id: Annotated[uuid.UUID | None, Query(description="Only this topic.")] = None,
+) -> Page[QuestionResponse]:
+    rows, total = questions_service.list_questions(
+        db,
+        user,
+        collection_id,
+        kind=kind,
+        document_id=document_id,
+        topic_id=topic_id,
+        limit=pagination.limit,
+        offset=pagination.offset,
+    )
+    return Page[QuestionResponse](
+        items=[to_question(question, name) for question, name in rows],
+        total=total,
+        limit=pagination.limit,
+        offset=pagination.offset,
+    )
+
+
+@router.get("/questions/{question_id}", response_model=QuestionResponse, summary="Get a question")
+def get_question(question_id: uuid.UUID, user: CurrentUser, db: DbSession) -> QuestionResponse:
+    return to_question(*questions_service.get_question(db, user, question_id))
+
+
+@router.get(
+    "/questions/{question_id}/answer",
+    response_model=QuestionAnswerResponse,
+    summary="The answer, explanation and source excerpt of a question",
+)
+def get_question_answer(
+    question_id: uuid.UUID, user: CurrentUser, db: DbSession
+) -> QuestionAnswerResponse:
+    return to_answer(*questions_service.get_question(db, user, question_id))
+
+
+@router.delete("/questions/{question_id}", status_code=204, summary="Delete a question")
+def delete_question(question_id: uuid.UUID, user: CurrentUser, db: DbSession) -> Response:
+    questions_service.delete_question(db, user, question_id)
+    return Response(status_code=204)
+
+
+
+========== backend\app\api\routes\documents.py ==========
+
+# backend/app/api/routes/documents.py
+"""Document endpoints: upload, inspect, reprocess, delete."""
+
+import uuid
+from typing import Annotated
+
+from fastapi import APIRouter, File, Query, Response, UploadFile
+
+from app.api.dependencies import (
+    CurrentUser,
+    DbSession,
+    EmbedderDep,
+    IndexStoreDep,
+    PaginationDep,
+    RunnerDep,
+    SettingsDep,
+    StorageDep,
+)
+from app.models import DocumentStatus
+from app.schemas.common import Page
+from app.schemas.document import (
+    ChunkResponse,
+    DocumentDetail,
+    DocumentStatusResponse,
+    DocumentSummary,
+    UploadResponse,
+    UploadResult,
+    to_chunk,
+    to_detail,
+    to_status,
+    to_summary,
+)
+from app.services import documents as documents_service
+
+router = APIRouter(tags=["documents"])
+
+
+@router.post(
+    "/collections/{collection_id}/documents",
+    response_model=UploadResponse,
+    status_code=202,
+    summary="Upload one or more PDFs",
+    description=(
+        "Each file is validated independently, so one bad file never blocks the others. "
+        "Returns 202 when at least one file was accepted for processing, otherwise 200. "
+        "Check each entry in `results`. Poll `GET /documents/{id}/status` for progress."
+    ),
+    responses={
+        413: {"description": "Too many files or the request is too large"},
+        411: {"description": "Content-Length header missing"},
+    },
+)
+def upload_documents(
+    collection_id: uuid.UUID,
+    response: Response,
+    files: Annotated[list[UploadFile], File(description="One or more PDF files.")],
+    user: CurrentUser,
+    db: DbSession,
+    storage: StorageDep,
+    runner: RunnerDep,
+    settings: SettingsDep,
+) -> UploadResponse:
+    outcomes = documents_service.upload_documents(
+        db, user, collection_id, list(files), storage=storage, runner=runner, settings=settings
+    )
+    accepted = sum(1 for o in outcomes if o.outcome == "accepted")
+    if accepted == 0:
+        response.status_code = 200
+    return UploadResponse(
+        accepted=accepted,
+        duplicates=sum(1 for o in outcomes if o.outcome == "duplicate"),
+        rejected=sum(1 for o in outcomes if o.outcome == "rejected"),
+        results=[
+            UploadResult(
+                filename=o.filename,
+                outcome=o.outcome,
+                document_id=o.document_id,
+                error_code=o.error_code,
+                message=o.message,
+            )
+            for o in outcomes
+        ],
+    )
+
+
+@router.get(
+    "/collections/{collection_id}/documents",
+    response_model=Page[DocumentSummary],
+    summary="List a collection's documents",
+)
+def list_documents(
+    collection_id: uuid.UUID,
+    user: CurrentUser,
+    db: DbSession,
+    pagination: PaginationDep,
+    status_filter: Annotated[
+        DocumentStatus | None, Query(alias="status", description="Only documents in this state.")
+    ] = None,
+) -> Page[DocumentSummary]:
+    documents, total = documents_service.list_documents(
+        db,
+        user,
+        collection_id,
+        status=status_filter,
+        limit=pagination.limit,
+        offset=pagination.offset,
+    )
+    return Page[DocumentSummary](
+        items=[to_summary(document) for document in documents],
+        total=total,
+        limit=pagination.limit,
+        offset=pagination.offset,
+    )
+
+
+@router.get("/documents/{document_id}", response_model=DocumentDetail, summary="Get a document")
+def get_document(document_id: uuid.UUID, user: CurrentUser, db: DbSession) -> DocumentDetail:
+    document, chunk_count = documents_service.get_document(db, user, document_id)
+    return to_detail(document, chunk_count)
+
+
+@router.get(
+    "/documents/{document_id}/status",
+    response_model=DocumentStatusResponse,
+    summary="Get a document's processing status",
+)
+def get_document_status(
+    document_id: uuid.UUID, user: CurrentUser, db: DbSession
+) -> DocumentStatusResponse:
+    document, chunk_count = documents_service.get_document(db, user, document_id)
+    return to_status(document, chunk_count)
+
+
+@router.get(
+    "/documents/{document_id}/chunks",
+    response_model=Page[ChunkResponse],
+    summary="Inspect extracted chunks and their source pages",
+)
+def list_document_chunks(
+    document_id: uuid.UUID,
+    user: CurrentUser,
+    db: DbSession,
+    pagination: PaginationDep,
+    page_number: Annotated[int | None, Query(ge=1, description="Only this PDF page.")] = None,
+) -> Page[ChunkResponse]:
+    chunks, total = documents_service.list_chunks(
+        db,
+        user,
+        document_id,
+        page_number=page_number,
+        limit=pagination.limit,
+        offset=pagination.offset,
+    )
+    return Page[ChunkResponse](
+        items=[to_chunk(chunk) for chunk in chunks],
+        total=total,
+        limit=pagination.limit,
+        offset=pagination.offset,
+    )
+
+
+@router.post(
+    "/documents/{document_id}/reprocess",
+    response_model=DocumentStatusResponse,
+    status_code=202,
+    summary="Process a document again",
+    responses={409: {"description": "Still processing, or the stored file is missing"}},
+)
+def reprocess_document(
+    document_id: uuid.UUID,
+    user: CurrentUser,
+    db: DbSession,
+    storage: StorageDep,
+    runner: RunnerDep,
+) -> DocumentStatusResponse:
+    document = documents_service.reprocess_document(
+        db, user, document_id, storage=storage, runner=runner
+    )
+    _, chunk_count = documents_service.get_document(db, user, document.id)
+    return to_status(document, chunk_count)
+
+@router.delete("/documents/{document_id}", status_code=204, summary="Delete a document")
+def delete_document(
+    document_id: uuid.UUID,
+    user: CurrentUser,
+    db: DbSession,
+    storage: StorageDep,
+    index_store: IndexStoreDep,
+    embedder: EmbedderDep,
+) -> Response:
+    documents_service.delete_document(
+        db, user, document_id, storage=storage, index_store=index_store, embedder=embedder
+    )
+    return Response(status_code=204)
+
+
+========== backend\app\schemas\attempt.py ==========
+
+# backend/app/schemas/attempt.py
+"""Request and response schemas for quiz attempts and progress."""
+
+import uuid
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.models import Attempt, Question
+from app.schemas.question import QuestionKind, QuestionSource, to_answer
+
+
+class AttemptRequest(BaseModel):
+    """Multiple choice: send selected_index (0-3). Short answer: send response_text."""
+
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    selected_index: int | None = Field(default=None, ge=0, le=3)
+    response_text: str | None = Field(default=None, max_length=2000)
+
+
+class AttemptSummary(BaseModel):
+    id: uuid.UUID
+    question_id: uuid.UUID
+    is_correct: bool
+    score: float
+    selected_index: int | None
+    response_text: str | None
+    created_at: datetime
+
+
+class AttemptResponse(AttemptSummary):
+    """The grade plus the revealed answer, so the UI can show feedback immediately."""
+
+    kind: QuestionKind
+    correct_index: int | None
+    correct_answer: str
+    explanation: str
+    source: QuestionSource
+
+
+class TopicProgress(BaseModel):
+    topic_id: uuid.UUID | None  # None groups questions generated without a topic filter
+    topic_name: str | None
+    attempts: int
+    correct: int
+    accuracy: float
+
+
+class ProgressResponse(BaseModel):
+    attempts: int
+    correct: int
+    accuracy: float
+    questions_attempted: int
+    questions_total: int
+    topics: list[TopicProgress]
+
+
+def accuracy(correct: int, attempts: int) -> float:
+    return round(correct / attempts, 3) if attempts else 0.0
+
+
+def to_attempt_summary(attempt: Attempt) -> AttemptSummary:
+    return AttemptSummary(
+        id=attempt.id,
+        question_id=attempt.question_id,
+        is_correct=attempt.is_correct,
+        score=attempt.score,
+        selected_index=attempt.selected_index,
+        response_text=attempt.response_text,
+        created_at=attempt.created_at,
+    )
+
+
+def to_attempt_response(attempt: Attempt, question: Question, filename: str) -> AttemptResponse:
+    answer = to_answer(question, filename)
+    return AttemptResponse(
+        **to_attempt_summary(attempt).model_dump(),
+        kind=answer.kind,
+        correct_index=answer.correct_index,
+        correct_answer=answer.answer,
+        explanation=answer.explanation,
+        source=answer.source,
+    )
+
+
+
+========== backend\app\schemas\question.py ==========
+
+# backend/app/schemas/question.py
+"""Request and response schemas for generated questions.
+
+Question responses never include the answer or the source excerpt, so a quiz taker cannot
+read them from a list. The answer endpoint returns both.
+"""
+
+import uuid
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.models import Question
+
+QuestionKind = Literal["mcq", "short_answer"]
+
+
+class GenerateQuestionsRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: QuestionKind = "mcq"
+    count: int = Field(default=5, ge=1, le=10)
+    topic_id: uuid.UUID | None = Field(
+        default=None, description="Only use the pages where this topic appears."
+    )
+    document_id: uuid.UUID | None = Field(default=None, description="Only use this document.")
+
+
+class QuestionOrigin(BaseModel):
+    document_id: uuid.UUID
+    document_filename: str
+    page_number: int
+
+
+class QuestionSource(QuestionOrigin):
+    chunk_id: uuid.UUID | None  # None once the document was reprocessed
+    excerpt: str
+
+
+class QuestionResponse(BaseModel):
+    id: uuid.UUID
+    collection_id: uuid.UUID
+    kind: QuestionKind
+    question: str
+    options: list[str] | None
+    topic_id: uuid.UUID | None
+    source: QuestionOrigin
+    created_at: datetime
+
+
+class QuestionAnswerResponse(BaseModel):
+    id: uuid.UUID
+    kind: QuestionKind
+    correct_index: int | None
+    answer: str
+    explanation: str
+    source: QuestionSource
+
+
+class GenerateQuestionsResponse(BaseModel):
+    requested: int
+    created: int
+    skipped_duplicates: int
+    rejected: int
+    model: str | None
+    questions: list[QuestionResponse]
+
+
+def to_question(question: Question, filename: str) -> QuestionResponse:
+    return QuestionResponse(
+        id=question.id,
+        collection_id=question.collection_id,
+        kind=question.kind,  # type: ignore[arg-type]
+        question=question.question_text,
+        options=question.options,
+        topic_id=question.topic_id,
+        source=QuestionOrigin(
+            document_id=question.document_id,
+            document_filename=filename,
+            page_number=question.page_number,
+        ),
+        created_at=question.created_at,
+    )
+
+
+def to_answer(question: Question, filename: str) -> QuestionAnswerResponse:
+    return QuestionAnswerResponse(
+        id=question.id,
+        kind=question.kind,  # type: ignore[arg-type]
+        correct_index=question.correct_index,
+        answer=question.answer_text,
+        explanation=question.explanation,
+        source=QuestionSource(
+            document_id=question.document_id,
+            document_filename=filename,
+            page_number=question.page_number,
+            chunk_id=question.chunk_id,
+            excerpt=question.source_excerpt,
+        ),
+    )
+
+
+========== backend\app\schemas\common.py ==========
+
+# backend/app/schemas/common.py
+"""Shared response schemas."""
+
+from pydantic import BaseModel
+
+
+class Page[T](BaseModel):
+    """A page of results with the total number of matches."""
+
+    items: list[T]
+    total: int
+    limit: int
+    offset: int
+
+
+========== FRONTEND GIT STATUS ==========
+
+ M ../backend/README.md
+ M ../backend/app/api/router.py
+ M ../backend/app/api/routes/answers.py
+ M ../backend/app/api/routes/attempts.py
+ M ../backend/app/api/routes/questions.py
+ M ../backend/app/core/errors.py
+ M ../backend/app/ingestion/pipeline.py
+ M ../backend/app/ingestion/structure.py
+ M ../backend/app/llm/base.py
+ M ../backend/app/llm/groq_client.py
+ M ../backend/app/llm/structured.py
+ M ../backend/app/models/__init__.py
+ M ../backend/app/models/topic.py
+ M ../backend/app/repositories/attempts.py
+ M ../backend/app/repositories/questions.py
+ M ../backend/app/schemas/answer.py
+ M ../backend/app/services/answering.py
+ M ../backend/app/services/attempts.py
+ M ../backend/app/services/questions.py
+ M ../backend/app/services/retrieval.py
+ M ../backend/tests/fake_llm.py
+ M ../backend/tests/test_llm_groq.py
+ M ../backend/tests/test_llm_structured.py
+ M ../backend/tests/test_question_api.py
+ M src/App.tsx
+ M src/api/client.ts
+ M src/api/types.ts
+ M src/features/documents/DocumentList.test.tsx
+ M src/features/documents/DocumentList.tsx
+ M src/test/fakeApi.ts
+ M src/test/tokens.test.ts
+?? ../Cogniva_API_Contracts.txt
+?? ../Cogniva_Files.txt
+?? ../Cogniva_Final_Audit.txt
+?? ../backend.zip
+?? ../backend/alembic/versions/20261101_c7eb231407d3_allow_toc_method.py
+?? ../backend/alembic/versions/20261102_e1f4b8c2d7a9_add_chat_messages.py
+?? ../backend/app/api/routes/chat.py
+?? ../backend/app/api/routes/stats.py
+?? ../backend/app/grounding/similarity.py
+?? ../backend/app/ingestion/toc.py
+?? ../backend/app/models/chat.py
+?? ../backend/app/repositories/chat.py
+?? ../backend/app/repositories/scope.py
+?? ../backend/app/repositories/stats.py
+?? ../backend/app/schemas/chat.py
+?? ../backend/app/schemas/study.py
+?? ../backend/app/services/chat.py
+?? ../backend/app/services/stats.py
+?? ../backend/package-lock.json
+?? ../backend/tests/test_chat_api.py
+?? ../backend/tests/test_similarity.py
+?? ../backend/tests/test_study_api.py
+?? ../backend/tests/test_toc.py
+?? ../backend/tests/test_toc_extra.py
+?? ../frontend.zip
+?? src/components/ErrorBoundary.test.tsx
+?? src/components/ErrorBoundary.tsx
+?? src/components/ui/SelectField.tsx
+?? src/features/chat/
+?? src/features/features.css
+?? src/features/search/
+?? src/features/session/
+?? src/hooks/useCollectionId.ts
+?? src/hooks/useCooldown.ts
+?? src/hooks/useTopicParam.ts
+?? src/lib/citations.test.ts
+?? src/lib/citations.ts
+?? src/lib/numbers.ts
+?? src/test/renderTab.tsx
+?? ../package-lock.json
+
+
+========== ENDPOINT FILE HISTORY ==========
+
+7e6ce2d feat(frontend): implement collections management and PDF document uploads
+6fec39f feat(frontend): establish React application foundation and design system
+
+
+========== ENDPOINT TRACKING ==========
+
+src/api/endpoints.ts

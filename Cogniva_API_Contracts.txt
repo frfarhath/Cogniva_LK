@@ -1,0 +1,639 @@
+
+
+========== D:\02\frontend\src\api\client.ts ==========
+
+// frontend/src/api/client.ts
+import { ApiError, errorFromResponse } from './errors';
+
+export type TokenProvider = (options?: { skipCache?: boolean }) => Promise<string | null>;
+type QueryValue = string | number | boolean | null | undefined;
+
+export interface RequestOptions {
+  query?: Record<string, QueryValue>;
+  json?: unknown;
+  /** Multipart upload. Never set Content-Type yourself: the browser adds the boundary. */
+  form?: FormData;
+  signal?: AbortSignal;
+  timeoutMs?: number;
+  /** Set false for public endpoints such as /health/*. */
+  auth?: boolean;
+}
+
+export interface ApiClient {
+  get<T>(path: string, options?: RequestOptions): Promise<T>;
+  post<T>(path: string, options?: RequestOptions): Promise<T>;
+  put<T>(path: string, options?: RequestOptions): Promise<T>;
+  patch<T>(path: string, options?: RequestOptions): Promise<T>;
+  delete<T>(path: string, options?: RequestOptions): Promise<T>;
+}
+
+export interface ApiClientConfig {
+  baseUrl: string;
+  getToken?: TokenProvider;
+  defaultTimeoutMs?: number;
+  fetchImpl?: typeof fetch;
+}
+
+function buildUrl(
+  baseUrl: string,
+  path: string,
+  query?: RequestOptions['query'],
+): string {
+  const url = new URL(baseUrl + (path.startsWith('/') ? path : `/${path}`));
+
+  for (const [key, value] of Object.entries(query ?? {})) {
+    if (value !== undefined && value !== null) {
+      url.searchParams.set(key, String(value));
+    }
+  }
+
+  return url.toString();
+}
+
+export function createApiClient(config: ApiClientConfig): ApiClient {
+  const doFetch = config.fetchImpl ?? ((input, init) => fetch(input, init));
+  const defaultTimeout = config.defaultTimeoutMs ?? 30_000;
+
+  async function attempt<T>(
+    method: string,
+    path: string,
+    options: RequestOptions,
+    freshToken: boolean,
+  ): Promise<T> {
+    const headers: Record<string, string> = {
+      Accept: 'application/json',
+    };
+
+    if (options.auth !== false) {
+      const token = config.getToken
+        ? await config.getToken(freshToken ? { skipCache: true } : undefined)
+        : null;
+
+      if (!token) {
+        throw new ApiError({
+          status: 401,
+          code: 'authentication_required',
+          message: 'Authentication required.',
+        });
+      }
+
+      headers.Authorization = `Bearer ${token}`;
+    }
+
+    let body: BodyInit | undefined;
+
+    if (options.form) {
+      body = options.form;
+    } else if (options.json !== undefined) {
+      headers['Content-Type'] = 'application/json';
+      body = JSON.stringify(options.json);
+    }
+
+    const controller = new AbortController();
+    let timedOut = false;
+
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, options.timeoutMs ?? defaultTimeout);
+
+    const onCallerAbort = () => controller.abort();
+
+    options.signal?.addEventListener('abort', onCallerAbort);
+
+    if (options.signal?.aborted) {
+      controller.abort();
+    }
+
+    try {
+      const response = await doFetch(
+        buildUrl(config.baseUrl, path, options.query),
+        {
+          method,
+          headers,
+          body,
+          signal: controller.signal,
+        },
+      );
+
+      const text = await response.text();
+
+      if (!response.ok) {
+        throw errorFromResponse(response.status, text);
+      }
+
+      if (response.status === 204 || text === '') {
+        return undefined as T;
+      }
+
+      return JSON.parse(text) as T;
+    } catch (error) {
+      if (error instanceof ApiError) {
+        throw error;
+      }
+
+      if (timedOut) {
+        throw new ApiError({
+          status: 0,
+          code: 'timeout',
+          message: 'The request timed out.',
+        });
+      }
+
+      if (options.signal?.aborted) {
+        throw error;
+      }
+
+      throw new ApiError({
+        status: 0,
+        code: 'network_error',
+        message: 'Network error.',
+      });
+    } finally {
+      clearTimeout(timer);
+      options.signal?.removeEventListener('abort', onCallerAbort);
+    }
+  }
+
+  async function request<T>(
+    method: string,
+    path: string,
+    options: RequestOptions = {},
+  ): Promise<T> {
+    try {
+      return await attempt<T>(method, path, options, false);
+    } catch (error) {
+      // The backend rejects expired tokens before executing the handler.
+      // A single retry with a fresh token therefore cannot duplicate a write.
+      if (
+        error instanceof ApiError &&
+        error.code === 'token_expired' &&
+        options.auth !== false
+      ) {
+        return attempt<T>(method, path, options, true);
+      }
+
+      throw error;
+    }
+  }
+
+  return {
+    get: (path, options) => request('GET', path, options),
+    post: (path, options) => request('POST', path, options),
+    put: (path, options) => request('PUT', path, options),
+    patch: (path, options) => request('PATCH', path, options),
+    delete: (path, options) => request('DELETE', path, options),
+  };
+}
+
+
+========== D:\02\frontend\src\api\endpoints.test.ts ==========
+
+// frontend/src/api/endpoints.test.ts
+import { describe, expect, it } from 'vitest';
+import { createApiClient } from './client';
+import { getReadiness } from './endpoints';
+
+describe('getReadiness', () => {
+  it('turns the 503 not_ready body back into a result', async () => {
+    const body = { status: 'not_ready', checks: { database: 'failed', storage: 'ok' } };
+    const api = createApiClient({
+      baseUrl: 'http://api.test',
+      fetchImpl: (async () => new Response(JSON.stringify(body), { status: 503 })) as unknown as typeof fetch,
+    });
+    await expect(getReadiness(api)).resolves.toEqual(body);
+  });
+});
+
+
+describe('uploadDocuments and collection calls', () => {
+  it('sends repeated "files" parts as multipart without a manual Content-Type', async () => {
+    const calls: [string, RequestInit][] = [];
+    const api = createApiClient({
+      baseUrl: 'http://api.test',
+      getToken: async () => 't',
+      fetchImpl: (async (url: string, init: RequestInit) => {
+        calls.push([url, init]);
+        return new Response(JSON.stringify({ accepted: 2, duplicates: 0, rejected: 0, results: [] }), { status: 202 });
+      }) as unknown as typeof fetch,
+    });
+    const { uploadDocuments, updateCollection, createCollection } = await import('./endpoints');
+    const a = new File(['%PDF-1'], 'a.pdf', { type: 'application/pdf' });
+    const b = new File(['%PDF-2'], 'b.pdf', { type: 'application/pdf' });
+    await uploadDocuments(api, 'cid', [a, b]);
+    const [url, init] = calls[0]!;
+    expect(url).toBe('http://api.test/api/v1/collections/cid/documents');
+    expect((init.headers as Record<string, string>)['Content-Type']).toBeUndefined();
+    expect((init.body as FormData).getAll('files')).toHaveLength(2);
+
+    await createCollection(api, { name: 'Bio', description: '' });
+    expect(JSON.parse(calls[1]![1].body as string)).toEqual({ name: 'Bio' });
+    await updateCollection(api, 'cid', { name: 'Bio', description: '' });
+    expect(calls[2]![1].method).toBe('PATCH');
+    expect(JSON.parse(calls[2]![1].body as string)).toEqual({ name: 'Bio', description: '' });
+  });
+});
+
+
+========== D:\02\backend\app\schemas\study.py ==========
+
+# backend/app/schemas/study.py
+"""Schemas for the study dashboard and the document-level question shortcuts."""
+
+import uuid
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.models import DocumentStatus
+from app.schemas.question import QuestionKind
+
+
+class DocumentQuestionsRequest(BaseModel):
+    """Generate practice questions from one document (the document comes from the URL)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: QuestionKind = "mcq"
+    count: int = Field(default=5, ge=1, le=10)
+    topic_id: uuid.UUID | None = Field(
+        default=None, description="Only use the pages where this topic appears."
+    )
+
+
+class DocumentStats(BaseModel):
+    document_id: uuid.UUID
+    filename: str
+    status: DocumentStatus
+    page_count: int | None
+    chunk_count: int
+    messages: int  # questions asked in chat
+    questions_total: int
+    mcq_questions: int
+    short_answer_questions: int
+    attempts: int
+    correct: int
+    accuracy: float
+    questions_attempted: int
+
+
+class CollectionStats(BaseModel):
+    collection_id: uuid.UUID
+    documents: int
+    ready_documents: int
+    topics: int
+    messages: int
+    questions_total: int
+    attempts: int
+    correct: int
+    accuracy: float
+    questions_attempted: int
+    per_document: list[DocumentStats]
+
+
+
+========== D:\02\backend\app\services\stats.py ==========
+
+# backend/app/services/stats.py
+"""Study dashboard numbers per document and per collection (StudyMate's /sessions/stats)."""
+
+import uuid
+
+from sqlalchemy.orm import Session
+
+from app.core.errors import NotFoundError
+from app.models import Document, DocumentStatus, User
+from app.repositories import collections as collections_repo
+from app.repositories import documents as documents_repo
+from app.repositories import stats as stats_repo
+from app.schemas.attempt import accuracy
+from app.schemas.study import CollectionStats, DocumentStats
+
+
+def _document_stats(
+    document: Document,
+    *,
+    chunks: int,
+    questions: dict[str, int] | None,
+    attempts: tuple[int, int, int] | None,
+    messages: int,
+) -> DocumentStats:
+    by_kind = questions or {}
+    attempt_count, correct, attempted = attempts or (0, 0, 0)
+    return DocumentStats(
+        document_id=document.id,
+        filename=document.original_filename,
+        status=document.status,
+        page_count=document.page_count,
+        chunk_count=chunks,
+        messages=messages,
+        questions_total=sum(by_kind.values()),
+        mcq_questions=by_kind.get("mcq", 0),
+        short_answer_questions=by_kind.get("short_answer", 0),
+        attempts=attempt_count,
+        correct=correct,
+        accuracy=accuracy(correct, attempt_count),
+        questions_attempted=attempted,
+    )
+
+
+def document_stats(db: Session, user: User, document_id: uuid.UUID) -> DocumentStats:
+    document = documents_repo.get_owned(db, user.id, document_id)
+    if document is None:
+        raise NotFoundError("Document not found.")
+    cid = document.collection_id
+    return _document_stats(
+        document,
+        chunks=stats_repo.chunk_counts(db, cid, document_id=document.id).get(document.id, 0),
+        questions=stats_repo.question_counts(db, user.id, cid, document_id=document.id).get(
+            document.id
+        ),
+        attempts=stats_repo.attempt_totals(db, user.id, cid, document_id=document.id).get(
+            document.id
+        ),
+        messages=stats_repo.message_counts(db, user.id, cid, document_id=document.id).get(
+            document.id, 0
+        ),
+    )
+
+
+def collection_stats(db: Session, user: User, collection_id: uuid.UUID) -> CollectionStats:
+    if collections_repo.get_owned(db, user.id, collection_id) is None:
+        raise NotFoundError("Collection not found.")
+    documents = stats_repo.documents_of(db, collection_id)
+    chunks = stats_repo.chunk_counts(db, collection_id)
+    questions = stats_repo.question_counts(db, user.id, collection_id)
+    attempts = stats_repo.attempt_totals(db, user.id, collection_id)
+    messages = stats_repo.message_counts(db, user.id, collection_id)
+
+    per_document = [
+        _document_stats(
+            document,
+            chunks=chunks.get(document.id, 0),
+            questions=questions.get(document.id),
+            attempts=attempts.get(document.id),
+            messages=messages.get(document.id, 0),
+        )
+        for document in documents
+    ]
+    attempt_count = sum(item.attempts for item in per_document)
+    correct = sum(item.correct for item in per_document)
+    return CollectionStats(
+        collection_id=collection_id,
+        documents=len(per_document),
+        ready_documents=sum(1 for d in documents if d.status == DocumentStatus.READY),
+        topics=stats_repo.topic_total(db, collection_id),
+        messages=sum(item.messages for item in per_document),
+        questions_total=sum(item.questions_total for item in per_document),
+        attempts=attempt_count,
+        correct=correct,
+        accuracy=accuracy(correct, attempt_count),
+        questions_attempted=sum(item.questions_attempted for item in per_document),
+        per_document=per_document,
+    )
+
+
+
+========== D:\02\backend\app\api\routes\chat.py ==========
+
+# backend/app/api/routes/chat.py
+"""Document chat endpoints. Route handlers stay thin; rules live in the service layer."""
+
+import uuid
+from typing import Annotated
+
+from fastapi import APIRouter, Query, Request, Response
+
+from app.api.dependencies import (
+    CurrentUser,
+    DbSession,
+    EmbedderDep,
+    IndexStoreDep,
+    LLMDep,
+    SettingsDep,
+)
+from app.schemas.chat import (
+    ChatAskRequest,
+    ChatExchangeResponse,
+    ChatMessageResponse,
+    to_chat_message,
+)
+from app.schemas.common import Page
+from app.services import chat as chat_service
+
+router = APIRouter(tags=["chat"])
+
+_ASK_ERRORS = {
+    404: {"description": "Document, topic or message not found"},
+    409: {"description": "The document is not ready, or the index needs rebuilding"},
+    429: {"description": "The language model is rate limited"},
+    503: {"description": "Answering or search is not configured, or the model is unavailable"},
+    504: {"description": "The language model timed out"},
+}
+
+
+def _exchange(pair) -> ChatExchangeResponse:
+    asked, answered = pair
+    return ChatExchangeResponse(
+        user_message=to_chat_message(asked), assistant_message=to_chat_message(answered)
+    )
+
+
+@router.post(
+    "/documents/{document_id}/chat/ask",
+    response_model=ChatExchangeResponse,
+    status_code=201,
+    summary="Ask a question about ONE document; the exchange is saved in its chat",
+    responses=_ASK_ERRORS,
+)
+def ask_document(
+    document_id: uuid.UUID,
+    payload: ChatAskRequest,
+    request: Request,
+    user: CurrentUser,
+    db: DbSession,
+    embedder: EmbedderDep,
+    index_store: IndexStoreDep,
+    llm: LLMDep,
+    settings: SettingsDep,
+) -> ChatExchangeResponse:
+    request.app.state.llm_rate_limiter.check(str(user.id), settings.llm_rate_limit_per_minute)
+    return _exchange(
+        chat_service.ask(
+            db, user, document_id,
+            question=payload.question, top_k=payload.top_k, topic_id=payload.topic_id,
+            embedder=embedder, index_store=index_store, llm=llm, settings=settings,
+        )
+    )
+
+
+@router.get(
+    "/documents/{document_id}/chat/history",
+    response_model=Page[ChatMessageResponse],
+    summary="The saved conversation about a document, oldest first",
+)
+def chat_history(
+    document_id: uuid.UUID,
+    user: CurrentUser,
+    db: DbSession,
+    limit: Annotated[int, Query(ge=1, le=500, description="Messages per page.")] = 200,
+    offset: Annotated[int, Query(ge=0, le=1_000_000, description="Messages to skip.")] = 0,
+) -> Page[ChatMessageResponse]:
+    items, total = chat_service.list_history(db, user, document_id, limit=limit, offset=offset)
+    return Page[ChatMessageResponse](
+        items=[to_chat_message(item) for item in items], total=total, limit=limit, offset=offset
+    )
+
+
+@router.delete(
+    "/documents/{document_id}/chat/messages",
+    status_code=204,
+    summary="Clear the conversation about a document",
+)
+def clear_chat(document_id: uuid.UUID, user: CurrentUser, db: DbSession) -> Response:
+    chat_service.clear_history(db, user, document_id)
+    return Response(status_code=204)
+
+
+@router.put(
+    "/documents/{document_id}/chat/messages/{message_id}",
+    response_model=ChatExchangeResponse,
+    summary="Edit one of your questions: it and everything after it is replaced",
+    responses={**_ASK_ERRORS, 400: {"description": "Only your own questions can be edited"}},
+)
+def edit_chat_message(
+    document_id: uuid.UUID,
+    message_id: uuid.UUID,
+    payload: ChatAskRequest,
+    request: Request,
+    user: CurrentUser,
+    db: DbSession,
+    embedder: EmbedderDep,
+    index_store: IndexStoreDep,
+    llm: LLMDep,
+    settings: SettingsDep,
+) -> ChatExchangeResponse:
+    request.app.state.llm_rate_limiter.check(str(user.id), settings.llm_rate_limit_per_minute)
+    return _exchange(
+        chat_service.edit_message(
+            db, user, document_id, message_id,
+            question=payload.question, top_k=payload.top_k, topic_id=payload.topic_id,
+            embedder=embedder, index_store=index_store, llm=llm, settings=settings,
+        )
+    )
+
+
+
+========== D:\02\backend\app\api\routes\answers.py ==========
+
+# backend/app/api/routes/answers.py
+import uuid
+
+from fastapi import APIRouter, Request
+
+from app.api.dependencies import (
+    CurrentUser,
+    DbSession,
+    EmbedderDep,
+    IndexStoreDep,
+    LLMDep,
+    SettingsDep,
+)
+from app.schemas.answer import (
+    AnswerRequest,
+    AnswerResponse,
+    AnswerSource,
+    EvidenceInfo,
+    UnsupportedSentence,
+    VerificationInfo,
+)
+from app.services import answering as answering_service
+
+router = APIRouter(tags=["answers"])
+
+
+@router.post(
+    "/collections/{collection_id}/answer",
+    response_model=AnswerResponse,
+    summary="Answer a question from the collection's documents, with verified citations",
+    responses={
+        404: {"description": "Collection, topic or document not found"},
+        429: {"description": "The language model is rate limited"},
+        503: {
+            "description": "Answering or search is not configured, or the model is unavailable"
+        },
+        504: {"description": "The language model timed out"},
+    },
+)
+def answer_question(
+    collection_id: uuid.UUID,
+    payload: AnswerRequest,
+    request: Request,
+    user: CurrentUser,
+    db: DbSession,
+    embedder: EmbedderDep,
+    index_store: IndexStoreDep,
+    llm: LLMDep,
+    settings: SettingsDep,
+) -> AnswerResponse:
+    # Apply the per-user limit before embedding or LLM configuration checks.
+    request.app.state.llm_rate_limiter.check(
+        str(user.id),
+        settings.llm_rate_limit_per_minute,
+    )
+
+    result = answering_service.answer_question(
+        db,
+        user,
+        collection_id,
+        question=payload.question,
+        top_k=payload.top_k,
+        topic_id=payload.topic_id,
+        document_id=payload.document_id,
+        embedder=embedder,
+        index_store=index_store,
+        llm=llm,
+        settings=settings,
+    )
+
+    verification = None
+    if result.citations is not None and result.faithfulness is not None:
+        verification = VerificationInfo(
+            citations_valid=result.citations.ok,
+            cited_source_ids=list(result.citations.cited_ids),
+            invalid_citations=list(result.citations.invalid_ids),
+            uncited_sentences=list(result.citations.uncited_sentences),
+            quotes_not_found=list(result.citations.quotes_not_found),
+            faithful=result.faithfulness.ok,
+            supported_ratio=result.faithfulness.supported_ratio,
+            unsupported_sentences=[
+                UnsupportedSentence(sentence=s.sentence, support=s.support)
+                for s in result.faithfulness.unsupported
+            ],
+        )
+
+    return AnswerResponse(
+        status=result.status,  # type: ignore[arg-type]
+        answer=result.answer,
+        message=result.message,
+        model=result.model,
+        sources=[
+            AnswerSource(
+                source_id=source_id,
+                chunk_id=hit.chunk_id,
+                document_id=hit.document_id,
+                document_filename=hit.document_filename,
+                page_number=hit.page_number,
+                score=hit.score,
+                content=hit.content,
+            )
+            for source_id, hit in result.sources
+        ],
+        evidence=EvidenceInfo(
+            sufficient=result.evidence.sufficient,
+            top_score=result.evidence.top_score,
+            usable_hits=result.evidence.usable_hits,
+            reason=result.evidence.reason,
+        ),
+        verification=verification,
+    )
+

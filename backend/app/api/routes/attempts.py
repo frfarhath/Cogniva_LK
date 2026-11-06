@@ -1,3 +1,4 @@
+
 # backend/app/api/routes/attempts.py
 """Quiz attempt endpoints. Route handlers stay thin; rules live in the service layer."""
 
@@ -23,6 +24,27 @@ from app.services import attempts as attempts_service
 router = APIRouter(tags=["attempts"])
 
 
+def _to_response(progress: attempts_service.Progress) -> ProgressResponse:
+    """Convert service-layer progress into its API response schema."""
+    return ProgressResponse(
+        attempts=progress.attempts,
+        correct=progress.correct,
+        accuracy=accuracy(progress.correct, progress.attempts),
+        questions_attempted=progress.questions_attempted,
+        questions_total=progress.questions_total,
+        topics=[
+            TopicProgress(
+                topic_id=row.topic_id,
+                topic_name=row.topic_name,
+                attempts=row.attempts,
+                correct=row.correct,
+                accuracy=accuracy(row.correct, row.attempts),
+            )
+            for row in progress.topics
+        ],
+    )
+
+
 @router.post(
     "/questions/{question_id}/attempts",
     response_model=AttemptResponse,
@@ -38,7 +60,10 @@ router = APIRouter(tags=["attempts"])
     },
 )
 def submit_attempt(
-    question_id: uuid.UUID, payload: AttemptRequest, user: CurrentUser, db: DbSession
+    question_id: uuid.UUID,
+    payload: AttemptRequest,
+    user: CurrentUser,
+    db: DbSession,
 ) -> AttemptResponse:
     attempt, question, filename = attempts_service.submit_attempt(
         db,
@@ -60,7 +85,10 @@ def list_attempts(
     user: CurrentUser,
     db: DbSession,
     pagination: PaginationDep,
-    question_id: Annotated[uuid.UUID | None, Query(description="Only this question.")] = None,
+    question_id: Annotated[
+        uuid.UUID | None,
+        Query(description="Only this question."),
+    ] = None,
 ) -> Page[AttemptSummary]:
     items, total = attempts_service.list_attempts(
         db,
@@ -70,6 +98,7 @@ def list_attempts(
         limit=pagination.limit,
         offset=pagination.offset,
     )
+
     return Page[AttemptSummary](
         items=[to_attempt_summary(item) for item in items],
         total=total,
@@ -83,25 +112,31 @@ def list_attempts(
     response_model=ProgressResponse,
     summary="Accuracy overall and per topic",
 )
-def get_progress(collection_id: uuid.UUID, user: CurrentUser, db: DbSession) -> ProgressResponse:
+def get_progress(
+    collection_id: uuid.UUID,
+    user: CurrentUser,
+    db: DbSession,
+) -> ProgressResponse:
     progress = attempts_service.get_progress(db, user, collection_id)
-    return ProgressResponse(
-        attempts=progress.attempts,
-        correct=progress.correct,
-        accuracy=accuracy(progress.correct, progress.attempts),
-        questions_attempted=progress.questions_attempted,
-        questions_total=progress.questions_total,
-        topics=[
-            TopicProgress(
-                topic_id=row.topic_id,
-                topic_name=row.topic_name,
-                attempts=row.attempts,
-                correct=row.correct,
-                accuracy=accuracy(row.correct, row.attempts),
-            )
-            for row in progress.topics
-        ],
+    return _to_response(progress)
+
+
+@router.get(
+    "/documents/{document_id}/progress",
+    response_model=ProgressResponse,
+    summary="Accuracy overall and per topic for ONE document",
+)
+def get_document_progress(
+    document_id: uuid.UUID,
+    user: CurrentUser,
+    db: DbSession,
+) -> ProgressResponse:
+    progress = attempts_service.get_document_progress(
+        db,
+        user,
+        document_id,
     )
+    return _to_response(progress)
 
 
 @router.delete(
@@ -109,6 +144,10 @@ def get_progress(collection_id: uuid.UUID, user: CurrentUser, db: DbSession) -> 
     status_code=204,
     summary="Reset your progress in a collection (questions are kept)",
 )
-def reset_progress(collection_id: uuid.UUID, user: CurrentUser, db: DbSession) -> Response:
+def reset_progress(
+    collection_id: uuid.UUID,
+    user: CurrentUser,
+    db: DbSession,
+) -> Response:
     attempts_service.reset_progress(db, user, collection_id)
     return Response(status_code=204)

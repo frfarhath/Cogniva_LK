@@ -12,6 +12,7 @@ text are never logged.
 
 import logging
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from pydantic import BaseModel, Field
@@ -53,6 +54,8 @@ SYSTEM_PROMPT = (
     "Cite every sentence with the numbers of the sources it relies on, written like [S1] or "
     "[S1][S2], placed before the full stop. Do not use outside knowledge. If the sources do not "
     "contain enough information, set insufficient_evidence to true and leave answer empty. "
+    "An earlier conversation may be shown only so you can tell what a follow-up question refers "
+    "to; it is not a source and must never be cited. "
     "Answer in the language of the question. "
     'Reply with only a JSON object: {"answer": string, "insufficient_evidence": boolean}.'
 )
@@ -118,7 +121,11 @@ def _numbered_sources(
     return [(f"S{number}", result) for number, result in enumerate(chosen, 1)]
 
 
-def build_messages(question: str, sources: list[tuple[str, SearchResult]]) -> list[ChatMessage]:
+def build_messages(
+    question: str,
+    sources: list[tuple[str, SearchResult]],
+    history: Sequence[tuple[str, str]] | None = None,
+) -> list[ChatMessage]:
     blocks = []
     for source_id, result in sources:
         filename = result.document_filename.replace('"', "'")
@@ -127,7 +134,13 @@ def build_messages(question: str, sources: list[tuple[str, SearchResult]]) -> li
             f'<source id="{source_id}" file="{filename}" page="{result.page_number}">\n'
             f"{content}\n</source>"
         )
-    user = "Sources:\n" + "\n".join(blocks) + f"\n\nQuestion: {question}"
+    earlier = ""
+    if history:
+        turns = "\n".join(
+            f"{'User' if role == 'user' else 'Assistant'}: {text}" for role, text in history
+        )
+        earlier = f"Earlier conversation (context only, not a source, never cite it):\n{turns}\n\n"
+    user = earlier + "Sources:\n" + "\n".join(blocks) + f"\n\nQuestion: {question}"
     return [ChatMessage("system", SYSTEM_PROMPT), ChatMessage("user", user)]
 
 
@@ -143,6 +156,9 @@ def answer_question(
     index_store: CollectionIndexStore,
     llm: LLMClient | None,
     settings: Settings,
+    document_id: uuid.UUID | None = None,
+    history: Sequence[tuple[str, str]] | None = None,
+    search_query: str | None = None,
 ) -> AnswerResult:
     if collections_repo.get_owned(db, user.id, collection_id) is None:
         raise NotFoundError("Collection not found.")
@@ -150,8 +166,8 @@ def answer_question(
         raise LLMNotConfiguredError()
 
     results = retrieval_service.search(
-        db, user, collection_id, query=question, top_k=top_k, topic_id=topic_id,
-        min_score=None, embedder=embedder, index_store=index_store,
+        db, user, collection_id, query=search_query or question, top_k=top_k, topic_id=topic_id,
+        document_id=document_id, min_score=None, embedder=embedder, index_store=index_store,
     )
     evidence = assess_evidence(
         [r.score for r in results],
@@ -167,7 +183,7 @@ def answer_question(
     try:
         reply = complete_structured(
             llm,
-            build_messages(question, sources),
+            build_messages(question, sources, history),
             GroundedAnswer,
             max_tokens=settings.llm_max_output_tokens,
             temperature=settings.llm_temperature,

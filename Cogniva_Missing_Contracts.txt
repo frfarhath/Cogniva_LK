@@ -1,0 +1,437 @@
+
+
+========== D:\02\backend\app\schemas\chat.py ==========
+
+# backend/app/schemas/chat.py
+"""Request and response schemas for document chat."""
+
+import uuid
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.models import ChatMessage
+
+
+class ChatAskRequest(BaseModel):
+    """A question about one document. Also used to edit an earlier question."""
+
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    question: str = Field(min_length=1, max_length=1000)
+    top_k: int = Field(default=5, ge=1, le=10)
+    topic_id: uuid.UUID | None = Field(
+        default=None, description="Only use the pages where this topic appears."
+    )
+
+
+class ChatSource(BaseModel):
+    source_id: str
+    chunk_id: uuid.UUID
+    document_id: uuid.UUID
+    document_filename: str
+    page_number: int
+    score: float
+    content: str
+
+
+class ChatVerification(BaseModel):
+    citations_valid: bool
+    faithful: bool
+    supported_ratio: float
+
+
+class ChatMessageResponse(BaseModel):
+    id: uuid.UUID
+    document_id: uuid.UUID
+    role: Literal["user", "assistant"]
+    content: str
+    status: Literal["answered", "unverified", "insufficient_evidence"] | None
+    note: str | None
+    top_score: float | None
+    topic_id: uuid.UUID | None
+    model: str | None
+    sources: list[ChatSource]
+    verification: ChatVerification | None
+    created_at: datetime
+
+
+class ChatExchangeResponse(BaseModel):
+    """One question and its answer, as stored."""
+
+    user_message: ChatMessageResponse
+    assistant_message: ChatMessageResponse
+
+
+def to_chat_message(message: ChatMessage) -> ChatMessageResponse:
+    return ChatMessageResponse(
+        id=message.id,
+        document_id=message.document_id,
+        role=message.role,  # type: ignore[arg-type]
+        content=message.content,
+        status=message.status,  # type: ignore[arg-type]
+        note=message.note,
+        top_score=message.top_score,
+        topic_id=message.topic_id,
+        model=message.model_name,
+        sources=[ChatSource(**source) for source in (message.sources or [])],
+        verification=ChatVerification(**message.verification) if message.verification else None,
+        created_at=message.created_at,
+    )
+
+
+
+========== D:\02\backend\app\schemas\question.py ==========
+
+# backend/app/schemas/question.py
+"""Request and response schemas for generated questions.
+
+Question responses never include the answer or the source excerpt, so a quiz taker cannot
+read them from a list. The answer endpoint returns both.
+"""
+
+import uuid
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.models import Question
+
+QuestionKind = Literal["mcq", "short_answer"]
+
+
+class GenerateQuestionsRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: QuestionKind = "mcq"
+    count: int = Field(default=5, ge=1, le=10)
+    topic_id: uuid.UUID | None = Field(
+        default=None, description="Only use the pages where this topic appears."
+    )
+    document_id: uuid.UUID | None = Field(default=None, description="Only use this document.")
+
+
+class QuestionOrigin(BaseModel):
+    document_id: uuid.UUID
+    document_filename: str
+    page_number: int
+
+
+class QuestionSource(QuestionOrigin):
+    chunk_id: uuid.UUID | None  # None once the document was reprocessed
+    excerpt: str
+
+
+class QuestionResponse(BaseModel):
+    id: uuid.UUID
+    collection_id: uuid.UUID
+    kind: QuestionKind
+    question: str
+    options: list[str] | None
+    topic_id: uuid.UUID | None
+    source: QuestionOrigin
+    created_at: datetime
+
+
+class QuestionAnswerResponse(BaseModel):
+    id: uuid.UUID
+    kind: QuestionKind
+    correct_index: int | None
+    answer: str
+    explanation: str
+    source: QuestionSource
+
+
+class GenerateQuestionsResponse(BaseModel):
+    requested: int
+    created: int
+    skipped_duplicates: int
+    rejected: int
+    model: str | None
+    questions: list[QuestionResponse]
+
+
+def to_question(question: Question, filename: str) -> QuestionResponse:
+    return QuestionResponse(
+        id=question.id,
+        collection_id=question.collection_id,
+        kind=question.kind,  # type: ignore[arg-type]
+        question=question.question_text,
+        options=question.options,
+        topic_id=question.topic_id,
+        source=QuestionOrigin(
+            document_id=question.document_id,
+            document_filename=filename,
+            page_number=question.page_number,
+        ),
+        created_at=question.created_at,
+    )
+
+
+def to_answer(question: Question, filename: str) -> QuestionAnswerResponse:
+    return QuestionAnswerResponse(
+        id=question.id,
+        kind=question.kind,  # type: ignore[arg-type]
+        correct_index=question.correct_index,
+        answer=question.answer_text,
+        explanation=question.explanation,
+        source=QuestionSource(
+            document_id=question.document_id,
+            document_filename=filename,
+            page_number=question.page_number,
+            chunk_id=question.chunk_id,
+            excerpt=question.source_excerpt,
+        ),
+    )
+
+
+========== D:\02\backend\app\schemas\attempt.py ==========
+
+# backend/app/schemas/attempt.py
+"""Request and response schemas for quiz attempts and progress."""
+
+import uuid
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.models import Attempt, Question
+from app.schemas.question import QuestionKind, QuestionSource, to_answer
+
+
+class AttemptRequest(BaseModel):
+    """Multiple choice: send selected_index (0-3). Short answer: send response_text."""
+
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    selected_index: int | None = Field(default=None, ge=0, le=3)
+    response_text: str | None = Field(default=None, max_length=2000)
+
+
+class AttemptSummary(BaseModel):
+    id: uuid.UUID
+    question_id: uuid.UUID
+    is_correct: bool
+    score: float
+    selected_index: int | None
+    response_text: str | None
+    created_at: datetime
+
+
+class AttemptResponse(AttemptSummary):
+    """The grade plus the revealed answer, so the UI can show feedback immediately."""
+
+    kind: QuestionKind
+    correct_index: int | None
+    correct_answer: str
+    explanation: str
+    source: QuestionSource
+
+
+class TopicProgress(BaseModel):
+    topic_id: uuid.UUID | None  # None groups questions generated without a topic filter
+    topic_name: str | None
+    attempts: int
+    correct: int
+    accuracy: float
+
+
+class ProgressResponse(BaseModel):
+    attempts: int
+    correct: int
+    accuracy: float
+    questions_attempted: int
+    questions_total: int
+    topics: list[TopicProgress]
+
+
+def accuracy(correct: int, attempts: int) -> float:
+    return round(correct / attempts, 3) if attempts else 0.0
+
+
+def to_attempt_summary(attempt: Attempt) -> AttemptSummary:
+    return AttemptSummary(
+        id=attempt.id,
+        question_id=attempt.question_id,
+        is_correct=attempt.is_correct,
+        score=attempt.score,
+        selected_index=attempt.selected_index,
+        response_text=attempt.response_text,
+        created_at=attempt.created_at,
+    )
+
+
+def to_attempt_response(attempt: Attempt, question: Question, filename: str) -> AttemptResponse:
+    answer = to_answer(question, filename)
+    return AttemptResponse(
+        **to_attempt_summary(attempt).model_dump(),
+        kind=answer.kind,
+        correct_index=answer.correct_index,
+        correct_answer=answer.answer,
+        explanation=answer.explanation,
+        source=answer.source,
+    )
+
+
+
+========== D:\02\backend\app\schemas\common.py ==========
+
+# backend/app/schemas/common.py
+"""Shared response schemas."""
+
+from pydantic import BaseModel
+
+
+class Page[T](BaseModel):
+    """A page of results with the total number of matches."""
+
+    items: list[T]
+    total: int
+    limit: int
+    offset: int
+
+
+========== D:\02\backend\app\api\routes\topics.py ==========
+
+# backend/app/api/routes/topics.py
+"""Topic endpoints. Route handlers stay thin; rules live in the service layer."""
+
+import uuid
+
+from fastapi import APIRouter
+
+from app.api.dependencies import CurrentUser, DbSession, PaginationDep
+from app.schemas.common import Page
+from app.schemas.topic import (
+    DocumentTopic,
+    RefreshResponse,
+    TopicMerge,
+    TopicRename,
+    TopicSource,
+    TopicSummary,
+    to_topic_summary,
+)
+from app.services import topics as topics_service
+
+router = APIRouter(tags=["topics"])
+
+
+@router.get(
+    "/collections/{collection_id}/topics",
+    response_model=Page[TopicSummary],
+    summary="List a collection's topics",
+)
+def list_topics(
+    collection_id: uuid.UUID, user: CurrentUser, db: DbSession, pagination: PaginationDep
+) -> Page[TopicSummary]:
+    rows, total = topics_service.list_topics(
+        db, user, collection_id, limit=pagination.limit, offset=pagination.offset
+    )
+    return Page[TopicSummary](
+        items=[to_topic_summary(*row) for row in rows],
+        total=total,
+        limit=pagination.limit,
+        offset=pagination.offset,
+    )
+
+
+@router.post(
+    "/collections/{collection_id}/topics/refresh",
+    response_model=RefreshResponse,
+    summary="Recompute topics from the stored document sections",
+)
+def refresh_topics(
+    collection_id: uuid.UUID, user: CurrentUser, db: DbSession
+) -> RefreshResponse:
+    result = topics_service.refresh_for_user(db, user, collection_id)
+    return RefreshResponse(created=result.created, removed=result.removed, total=result.total)
+
+
+@router.get("/topics/{topic_id}", response_model=TopicSummary, summary="Get a topic")
+def get_topic(topic_id: uuid.UUID, user: CurrentUser, db: DbSession) -> TopicSummary:
+    return to_topic_summary(*topics_service.get_topic(db, user, topic_id))
+
+
+@router.get(
+    "/topics/{topic_id}/sources",
+    response_model=Page[TopicSource],
+    summary="Where a topic appears: documents, section titles and page ranges",
+)
+def list_topic_sources(
+    topic_id: uuid.UUID, user: CurrentUser, db: DbSession, pagination: PaginationDep
+) -> Page[TopicSource]:
+    rows, total = topics_service.list_sources(
+        db, user, topic_id, limit=pagination.limit, offset=pagination.offset
+    )
+    return Page[TopicSource](
+        items=[
+            TopicSource(
+                document_id=row.document_id,
+                document_filename=row.document_filename,
+                section_title=row.section_title,
+                level=row.level,
+                start_page=row.start_page,
+                end_page=row.end_page,
+                method=row.method,
+            )
+            for row in rows
+        ],
+        total=total,
+        limit=pagination.limit,
+        offset=pagination.offset,
+    )
+
+
+@router.patch(
+    "/topics/{topic_id}",
+    response_model=TopicSummary,
+    summary="Rename a topic",
+    responses={
+        409: {"description": "Another topic already uses this name"},
+        422: {"description": "The name has no letters or digits"},
+    },
+)
+def rename_topic(
+    topic_id: uuid.UUID, payload: TopicRename, user: CurrentUser, db: DbSession
+) -> TopicSummary:
+    return to_topic_summary(*topics_service.rename_topic(db, user, topic_id, payload.name))
+
+
+@router.post(
+    "/topics/{topic_id}/merge",
+    response_model=TopicSummary,
+    summary="Merge this topic into another topic of the same collection",
+    responses={400: {"description": "Same topic, or topics from different collections"}},
+)
+def merge_topic(
+    topic_id: uuid.UUID, payload: TopicMerge, user: CurrentUser, db: DbSession
+) -> TopicSummary:
+    return to_topic_summary(*topics_service.merge_topics(db, user, topic_id, payload.target_id))
+
+
+@router.get(
+    "/documents/{document_id}/topics",
+    response_model=list[DocumentTopic],
+    summary="The topics found in one document, with page ranges",
+)
+def list_document_topics(
+    document_id: uuid.UUID, user: CurrentUser, db: DbSession
+) -> list[DocumentTopic]:
+    return [
+        DocumentTopic(
+            topic_id=row.topic_id,
+            topic_name=row.topic_name,
+            section_title=row.section_title,
+            level=row.level,
+            start_page=row.start_page,
+            end_page=row.end_page,
+        )
+        for row in topics_service.document_topics(db, user, document_id)
+    ]
+
+
+========== D:\02\frontend\src\features\session\DocumentSession.tsx ==========
+
+FILE NOT FOUND

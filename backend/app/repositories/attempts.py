@@ -1,3 +1,4 @@
+
 # backend/app/repositories/attempts.py
 """Persistence for quiz attempts and progress summaries. Every read is owner-scoped."""
 
@@ -25,9 +26,14 @@ def list_for_collection(
     limit: int,
     offset: int,
 ) -> tuple[list[Attempt], int]:
-    filters = [Attempt.owner_id == owner_id, Attempt.collection_id == collection_id]
+    filters = [
+        Attempt.owner_id == owner_id,
+        Attempt.collection_id == collection_id,
+    ]
+
     if question_id is not None:
         filters.append(Attempt.question_id == question_id)
+
     items = list(
         db.scalars(
             select(Attempt)
@@ -37,26 +43,53 @@ def list_for_collection(
             .offset(offset)
         )
     )
-    total = db.scalar(select(func.count()).select_from(Attempt).where(*filters))
+
+    total = db.scalar(
+        select(func.count())
+        .select_from(Attempt)
+        .where(*filters)
+    )
+
     return items, int(total or 0)
 
 
 def per_topic_totals(
-    db: Session, owner_id: uuid.UUID, collection_id: uuid.UUID
+    db: Session,
+    owner_id: uuid.UUID,
+    collection_id: uuid.UUID,
+    document_id: uuid.UUID | None = None,
 ) -> list[tuple[uuid.UUID | None, str | None, int, int]]:
-    """(topic_id, topic_name, attempts, correct) grouped by the question's topic.
+    """Return (topic_id, topic_name, attempts, correct).
 
-    Questions generated without a topic filter have no topic: they group under (None, None).
+    When document_id is supplied, only questions belonging to that
+    document are included.
+
+    Questions generated without a topic filter are grouped under
+    (None, None).
     """
     correct = func.sum(case((Attempt.is_correct, 1), else_=0))
+
     statement = (
-        select(Question.topic_id, Topic.name, func.count(Attempt.id), correct)
+        select(
+            Question.topic_id,
+            Topic.name,
+            func.count(Attempt.id),
+            correct,
+        )
         .select_from(Attempt)
         .join(Question, Question.id == Attempt.question_id)
         .outerjoin(Topic, Topic.id == Question.topic_id)
-        .where(Attempt.owner_id == owner_id, Attempt.collection_id == collection_id)
-        .group_by(Question.topic_id, Topic.name)
+        .where(
+            Attempt.owner_id == owner_id,
+            Attempt.collection_id == collection_id,
+        )
     )
+
+    if document_id is not None:
+        statement = statement.where(Question.document_id == document_id)
+
+    statement = statement.group_by(Question.topic_id, Topic.name)
+
     return [
         (topic_id, name, int(attempts), int(right or 0))
         for topic_id, name, attempts, right in db.execute(statement)
@@ -64,25 +97,56 @@ def per_topic_totals(
 
 
 def distinct_questions_attempted(
-    db: Session, owner_id: uuid.UUID, collection_id: uuid.UUID
+    db: Session,
+    owner_id: uuid.UUID,
+    collection_id: uuid.UUID,
+    document_id: uuid.UUID | None = None,
 ) -> int:
-    count = db.scalar(
-        select(func.count(distinct(Attempt.question_id))).where(
-            Attempt.owner_id == owner_id, Attempt.collection_id == collection_id
+    """Count distinct attempted questions, optionally within one document."""
+    statement = (
+        select(func.count(distinct(Attempt.question_id)))
+        .select_from(Attempt)
+        .join(Question, Question.id == Attempt.question_id)
+        .where(
+            Attempt.owner_id == owner_id,
+            Attempt.collection_id == collection_id,
         )
     )
-    return int(count or 0)
+
+    if document_id is not None:
+        statement = statement.where(Question.document_id == document_id)
+
+    return int(db.scalar(statement) or 0)
 
 
-def question_total(db: Session, collection_id: uuid.UUID) -> int:
-    count = db.scalar(
-        select(func.count()).select_from(Question).where(Question.collection_id == collection_id)
+def question_total(
+    db: Session,
+    collection_id: uuid.UUID,
+    document_id: uuid.UUID | None = None,
+) -> int:
+    """Count generated questions, optionally within one document."""
+    statement = (
+        select(func.count())
+        .select_from(Question)
+        .where(Question.collection_id == collection_id)
     )
-    return int(count or 0)
+
+    if document_id is not None:
+        statement = statement.where(Question.document_id == document_id)
+
+    return int(db.scalar(statement) or 0)
 
 
-def delete_for_collection(db: Session, owner_id: uuid.UUID, collection_id: uuid.UUID) -> int:
+def delete_for_collection(
+    db: Session,
+    owner_id: uuid.UUID,
+    collection_id: uuid.UUID,
+) -> int:
     result = db.execute(
-        delete(Attempt).where(Attempt.owner_id == owner_id, Attempt.collection_id == collection_id)
+        delete(Attempt).where(
+            Attempt.owner_id == owner_id,
+            Attempt.collection_id == collection_id,
+        )
     )
+
     return int(result.rowcount or 0)

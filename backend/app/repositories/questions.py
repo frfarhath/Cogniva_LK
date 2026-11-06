@@ -24,7 +24,11 @@ def candidate_chunks(
     min_chars: int,
     limit: int,
 ) -> list[Row[Any]]:
-    """Chunks long enough to ask about, in a stable order (the caller shuffles)."""
+    """A random sample of chunks long enough to ask about.
+
+    Fixed: the sample used to be the FIRST `limit` chunks in document order, so in a big
+    collection questions only ever came from the start of the oldest documents.
+    """
     statement = (
         select(
             Chunk.id.label("chunk_id"),
@@ -39,7 +43,7 @@ def candidate_chunks(
             Document.status.in_(USABLE_STATUSES),
             Chunk.char_count >= min_chars,
         )
-        .order_by(Document.created_at, Document.id, Chunk.chunk_index)
+        .order_by(func.random())
         .limit(limit)
     )
     if document_id is not None:
@@ -70,6 +74,25 @@ def existing_fingerprints(
         )
     )
     return set(rows)
+
+
+def recent_texts(
+    db: Session,
+    collection_id: uuid.UUID,
+    *,
+    document_id: uuid.UUID | None = None,
+    limit: int = 200,
+) -> list[str]:
+    """The newest question texts, used for near-duplicate checks and the "avoid" prompt."""
+    statement = (
+        select(Question.question_text)
+        .where(Question.collection_id == collection_id)
+        .order_by(Question.created_at.desc(), Question.id)
+        .limit(limit)
+    )
+    if document_id is not None:
+        statement = statement.where(Question.document_id == document_id)
+    return list(db.scalars(statement))
 
 
 def add_all(db: Session, questions: Sequence[Question]) -> None:
@@ -124,3 +147,11 @@ def list_for_collection(
 
 def delete_by_id(db: Session, question_id: uuid.UUID) -> None:
     db.execute(delete(Question).where(Question.id == question_id))
+
+
+def delete_for_document(db: Session, owner_id: uuid.UUID, document_id: uuid.UUID) -> int:
+    """Delete one document's generated questions; the database cascades to their attempts."""
+    result = db.execute(
+        delete(Question).where(Question.owner_id == owner_id, Question.document_id == document_id)
+    )
+    return int(result.rowcount or 0)

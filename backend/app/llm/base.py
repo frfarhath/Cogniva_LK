@@ -71,8 +71,14 @@ class LLMClient(Protocol):
         max_tokens: int,
         temperature: float,
         json_mode: bool = False,
+        json_schema: dict[str, object] | None = None,
     ) -> LLMResponse:
-        """One chat completion. Raises an LLMError subclass on failure."""
+        """One chat completion. Raises an LLMError subclass on failure.
+
+        json_mode requests basic JSON output.
+        json_schema requests schema-constrained JSON output.
+        These two options are mutually exclusive.
+        """
         ...
 
     def close(self) -> None: ...

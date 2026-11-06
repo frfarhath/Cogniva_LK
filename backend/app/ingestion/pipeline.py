@@ -395,7 +395,10 @@ def process_document(
 
         stage = DocumentStatus.EXTRACTING_TOPICS
         _advance(session_factory, document_id, stage)
-        topic_error = topic_error or _refresh_topics(session_factory, collection_id)
+        # Always refresh: even when section detection failed, the old sections were replaced
+        # by an empty list, so topics must be brought in line with that.
+        refresh_error = _refresh_topics(session_factory, collection_id)
+        topic_error = topic_error or refresh_error
 
         error = search_error or topic_error
         _complete(session_factory, document_id, error)

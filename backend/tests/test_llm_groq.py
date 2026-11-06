@@ -176,3 +176,48 @@ def test_non_json_success_body_is_rejected():
     client, _ = make(lambda request: httpx.Response(200, text="<html>"))
     with pytest.raises(LLMBadResponseError):
         call(client)
+
+def test_strict_json_schema_sends_expected_request():
+    schema = {
+        "name": "box",
+        "strict": True,
+        "schema": {
+            "type": "object",
+            "properties": {
+                "value": {"type": "integer"},
+            },
+            "required": ["value"],
+            "additionalProperties": False,
+        },
+    }
+
+    seen = {}
+
+    def handler(request):
+        seen["body"] = json.loads(request.content)
+        return httpx.Response(200, json=OK)
+
+    client, _ = make(handler)
+
+    reply = call(client, json_schema=schema)
+
+    assert reply.text == "hi there"
+    assert seen["body"]["response_format"] == {
+        "type": "json_schema",
+        "json_schema": schema,
+    }
+
+
+def test_json_mode_and_json_schema_cannot_be_combined():
+    client, _ = make(lambda request: httpx.Response(200, json=OK))
+
+    with pytest.raises(ValueError):
+        call(
+            client,
+            json_mode=True,
+            json_schema={
+                "name": "box",
+                "strict": True,
+                "schema": {},
+            },
+        )

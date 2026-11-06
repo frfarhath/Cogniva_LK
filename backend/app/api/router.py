@@ -6,12 +6,14 @@ from fastapi import APIRouter
 from app.api.routes import (
     answers,
     attempts,
+    chat,
     collections,
     documents,
     evaluation,
     me,
     questions,
     search,
+    stats,
     topics,
 )
 
@@ -23,5 +25,7 @@ api_router.include_router(topics.router)
 api_router.include_router(search.router)
 api_router.include_router(evaluation.router)
 api_router.include_router(answers.router)
+api_router.include_router(chat.router)
 api_router.include_router(questions.router)
 api_router.include_router(attempts.router)
+api_router.include_router(stats.router)

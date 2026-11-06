@@ -137,3 +137,49 @@ Never rely on `create_all()` outside tests. Phase 3 needs no new migration.
 English only, sentence splitting can mis-split abbreviations such as "e.g.", and answering is
 synchronous with no per-user rate limit yet. Pick the evidence threshold with the evaluation
 endpoint rather than trusting the 0.30 default.
+
+## Document chat, quizzes and dashboard (ported from StudyMate AI)
+
+Each PDF of a collection works like a StudyMate "session": one document, one saved conversation,
+its own questions and statistics. Collections are unchanged.
+
+Chat (needs `EMBEDDING_MODEL`, `LLM_API_KEY`, `LLM_MODEL`; the document must be `ready` or `partially_failed`):
+
+- `POST /api/v1/documents/{id}/chat/ask` with `{"question": "...", "top_k": 5, "topic_id": null}`
+  answers only from that document, with verified `[S1]` citations, and saves the exchange.
+  The last messages are sent as context, so follow-ups work. A failed model call saves nothing.
+- `GET /api/v1/documents/{id}/chat/history?limit=&offset=`: the saved conversation, oldest first.
+- `PUT /api/v1/documents/{id}/chat/messages/{message_id}`: edit one of your questions; it and
+  every later message are replaced by the new exchange.
+- `DELETE /api/v1/documents/{id}/chat/messages`: clear the conversation.
+- `POST /api/v1/collections/{id}/answer` also accepts `document_id` to answer from one document.
+
+Quizzes:
+
+- `POST /api/v1/documents/{id}/questions/generate` with `{"kind": "mcq" | "short_answer", "count": 5}`.
+  MCQs replace StudyMate's MCQ endpoint; short-answer questions plus
+  `GET /questions/{id}/answer` replace its question list and Q&A pairs. Attempts, grading and
+  progress already existed.
+- `DELETE /api/v1/documents/{id}/questions` removes a document's questions (and their attempts)
+  so it can be quizzed afresh (StudyMate's "clear cache").
+- New questions are checked against the last 200 questions of the collection with a
+  word/phrase similarity score (StudyMate's DedupEngine), the model is told which questions
+  already exist, and each question is linked to the topic of its page so per-topic progress works.
+
+Dashboard: `GET /api/v1/documents/{id}/stats` and `GET /api/v1/collections/{id}/stats`
+(messages, questions by kind, attempts, accuracy, per-document rows).
+
+Run `uv run alembic upgrade head` to create the `chat_messages` table.
+
+### Fixes in this version
+
+- Section detection from a printed TOC: unnumbered dot-leader rows and "Chapter N" rows are read;
+  a body line that only starts with a heading no longer counts as that heading; entries that
+  were not found stay between their neighbours.
+- Processing a document refreshes topics even when section detection failed (stale topics were left behind).
+- Question generation samples chunks at random across the whole collection (it used to take the
+  first 500 chunks only).
+- `core/errors.py` had a stray backslash after `_HTTP_CODES`.
+
+Not ported on purpose: StudyMate's own login (Clerk is used), MongoDB, bcrypt/JWT, the in-memory
+caches and spaCy entity extraction.

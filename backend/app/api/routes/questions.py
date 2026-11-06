@@ -17,9 +17,33 @@ from app.schemas.question import (
     to_answer,
     to_question,
 )
+from app.schemas.study import DocumentQuestionsRequest
 from app.services import questions as questions_service
 
 router = APIRouter(tags=["questions"])
+
+_GENERATE_ERRORS = {
+    404: {"description": "Collection, topic or document not found"},
+    409: {"description": "No processed text to write questions from"},
+    429: {"description": "The language model is rate limited"},
+    503: {"description": "Generation is not configured, or the model is unavailable"},
+    504: {"description": "The language model timed out"},
+}
+
+
+def _generation_response(
+    requested: int, response: Response, result: questions_service.GenerationResult
+) -> GenerateQuestionsResponse:
+    if not result.created:
+        response.status_code = 200
+    return GenerateQuestionsResponse(
+        requested=requested,
+        created=len(result.created),
+        skipped_duplicates=result.skipped_duplicates,
+        rejected=result.rejected,
+        model=result.model,
+        questions=[to_question(question, name) for question, name in result.created],
+    )
 
 
 @router.post(
@@ -30,15 +54,10 @@ router = APIRouter(tags=["questions"])
     description=(
         "Returns 201 when at least one question was stored, otherwise 200 (for example when "
         "all generated questions were duplicates or failed validation). Questions never "
-        "include answers; use `GET /questions/{id}/answer`."
+        "include answers; use `GET /questions/{id}/answer`. Near-duplicates of earlier "
+        "questions are skipped, and each question is linked to the topic of its page."
     ),
-    responses={
-        404: {"description": "Collection, topic or document not found"},
-        409: {"description": "No processed text to write questions from"},
-        429: {"description": "The language model is rate limited"},
-        503: {"description": "Generation is not configured, or the model is unavailable"},
-        504: {"description": "The language model timed out"},
-    },
+    responses=_GENERATE_ERRORS,
 )
 def generate_questions(
     collection_id: uuid.UUID,
@@ -66,16 +85,51 @@ def generate_questions(
         llm=llm,
         settings=settings,
     )
-    if not result.created:
-        response.status_code = 200
-    return GenerateQuestionsResponse(
-        requested=payload.count,
-        created=len(result.created),
-        skipped_duplicates=result.skipped_duplicates,
-        rejected=result.rejected,
-        model=result.model,
-        questions=[to_question(question, name) for question, name in result.created],
+    return _generation_response(payload.count, response, result)
+
+
+@router.post(
+    "/documents/{document_id}/questions/generate",
+    response_model=GenerateQuestionsResponse,
+    status_code=201,
+    summary="Generate practice questions (MCQ or short answer) from ONE document",
+    responses=_GENERATE_ERRORS,
+)
+def generate_document_questions(
+    document_id: uuid.UUID,
+    payload: DocumentQuestionsRequest,
+    response: Response,
+    request: Request,
+    user: CurrentUser,
+    db: DbSession,
+    llm: LLMDep,
+    settings: SettingsDep,
+) -> GenerateQuestionsResponse:
+    request.app.state.llm_rate_limiter.check(
+        str(user.id),
+        settings.llm_rate_limit_per_minute,
     )
+    result = questions_service.generate_for_document(
+        db,
+        user,
+        document_id,
+        kind=payload.kind,
+        count=payload.count,
+        topic_id=payload.topic_id,
+        llm=llm,
+        settings=settings,
+    )
+    return _generation_response(payload.count, response, result)
+
+
+@router.delete(
+    "/documents/{document_id}/questions",
+    status_code=204,
+    summary="Delete the questions generated from one document (and their attempts)",
+)
+def reset_document_questions(document_id: uuid.UUID, user: CurrentUser, db: DbSession) -> Response:
+    questions_service.reset_document_questions(db, user, document_id)
+    return Response(status_code=204)
 
 
 @router.get(

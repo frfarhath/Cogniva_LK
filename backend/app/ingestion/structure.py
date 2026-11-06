@@ -43,12 +43,14 @@ from typing import Any
 from app.ingestion.errors import IngestionError
 from app.ingestion.pdf import open_locked
 from app.ingestion.text import normalize_text
+from app.ingestion.toc import detect_toc_sections
 
 logger = logging.getLogger(__name__)
 
 STAGE = "extracting_topics"
 METHOD_OUTLINE = "outline"
 METHOD_HEADING = "heading"
+METHOD_TOC = "toc"
 
 BOLD_FLAG = 16  # PyMuPDF span flag bit for bold
 MAX_FONT_LEVELS = 3
@@ -386,6 +388,17 @@ def sections_from_fonts(
     return [RawSection(text, 1, page, METHOD_HEADING) for page, _size, text in bold_groups]
 
 
+def sections_from_toc(
+    lines: Sequence[LineInfo], page_count: int, limits: StructureLimits
+) -> list[RawSection]:
+    """Sections from a printed table of contents, located in the body by their headings."""
+    pages: list[list[str]] = [[] for _ in range(page_count)]
+    for line in lines:
+        if 1 <= line.page <= page_count:
+            pages[line.page - 1].append(line.text)
+    found = detect_toc_sections(pages, min_entries=limits.min_outline_entries)
+    return [RawSection(title, level, page, METHOD_TOC) for title, level, page in found]
+
 # ---- Reading a real PDF ---------------------------------------------------------------------
 
 
@@ -466,5 +479,17 @@ def extract_structure(
         if len(outline) >= limits.min_outline_entries:
             return outline
         lines = _read_lines(document, deadline)
-    from_fonts = build_sections(sections_from_fonts(lines, page_count, limits), page_count, limits)
-    return from_fonts or outline
+        from_toc = build_sections(
+        sections_from_toc(lines, page_count, limits),
+        page_count,
+        limits,
+        )
+    if len(from_toc) >= limits.min_outline_entries:
+        return from_toc
+
+    from_fonts = build_sections(
+        sections_from_fonts(lines, page_count, limits),
+        page_count,
+        limits,
+    )
+    return from_fonts or from_toc or outline

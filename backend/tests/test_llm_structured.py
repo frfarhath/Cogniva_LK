@@ -1,11 +1,15 @@
 # backend/tests/test_llm_structured.py
-"""Structured LLM output: JSON extraction, validation and the single repair attempt."""
 
 import pytest
 from pydantic import BaseModel
 
 from app.llm.base import LLMBadResponseError, LLMRateLimitError
-from app.llm.structured import complete_structured, parse_json_object
+from app.llm.structured import (
+    _schema_for_model,
+    complete_structured,
+    parse_json_object,
+)
+from app.services.answering import GroundedAnswer
 from tests.fake_llm import FakeLLM
 
 
@@ -62,3 +66,27 @@ def test_provider_errors_are_not_swallowed():
     with pytest.raises(LLMRateLimitError):
         run(llm)
     assert len(llm.calls) == 1
+
+def test_structured_request_uses_strict_schema():
+    llm = FakeLLM(['{"value": 7}'])
+
+    assert run(llm).value == 7
+
+    schema = llm.json_schemas[0]
+
+    assert schema is not None
+    assert schema["name"] == "Box"
+    assert schema["strict"] is True
+    assert schema["schema"]["type"] == "object"
+    assert schema["schema"]["required"] == ["value"]
+    assert schema["schema"]["additionalProperties"] is False
+    assert llm.json_modes == [False]
+
+
+def test_grounded_answer_schema_requires_both_fields():
+   
+
+    schema = _schema_for_model(GroundedAnswer)["schema"]
+
+    assert schema["required"] == ["answer", "insufficient_evidence"]
+    assert schema["additionalProperties"] is False
