@@ -1,12 +1,12 @@
-//frontend/src/test/fakeApi.ts
-
 import { vi } from 'vitest';
-import type { ApiClient } from '../api/client';
 
-export const makeFakeApi = () => ({
-  get: vi.fn(),
-  post: vi.fn(),
-  put: vi.fn(),
-  patch: vi.fn(),
-  delete: vi.fn(),
-}) satisfies Record<keyof ApiClient, unknown>;
+/** A stand-in for the API client: every method is a vi.fn() the test can program. */
+export function makeFakeApi() {
+  return {
+    get: vi.fn(),
+    post: vi.fn(),
+    put: vi.fn(),
+    patch: vi.fn(),
+    delete: vi.fn(),
+  };
+}

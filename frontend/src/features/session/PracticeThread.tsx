@@ -5,6 +5,7 @@ import { describeError } from '../../api/errors';
 import type { AttemptResponse, QuestionAnswer, QuestionResponse } from '../../api/types';
 import { useApi } from '../../auth/ApiProvider';
 import { Button } from '../../components/ui/Button';
+import { Icon } from '../../components/ui/Icon';
 import { Notice } from '../../components/ui/Notice';
 import { TextField } from '../../components/ui/TextField';
 import { useResource } from '../../hooks/useResource';
@@ -31,6 +32,23 @@ export function AnswerFeedback({ result }: { result: AttemptResponse }) {
   );
 }
 
+/** One answer choice: lettered badge, with a tick or cross once the answer is revealed. */
+export function OptionRow({ name, letter, text, checked, onSelect, state }: {
+  name: string; letter: string; text: string; checked: boolean; onSelect: () => void; state: '' | 'correct' | 'wrong';
+}) {
+  return (
+    <label className={`option${state ? ` option--${state}` : ''}`}>
+      <input type="radio" name={name} checked={checked} onChange={onSelect} />
+      <span className="option__letter" aria-hidden="true">
+        {state === 'correct' ? <Icon name="check" size={14} /> : state === 'wrong' ? <Icon name="close" size={14} /> : letter}
+      </span>
+      <span className="option__text">{text}</span>
+    </label>
+  );
+}
+
+export const letterFor = (i: number): string => String.fromCharCode(65 + i);
+
 function Turn({ question }: { question: QuestionResponse }) {
   const api = useApi();
   const [selected, setSelected] = useState<number | null>(null);
@@ -52,42 +70,57 @@ function Turn({ question }: { question: QuestionResponse }) {
 
   return (
     <>
-      <article className="chat__msg chat__msg--user">
-        <div className="chat__meta"><strong>Practice question</strong><span className="muted">page {question.source.page_number}</span></div>
-        {mcq ? (
-          <fieldset className="options" disabled={busy || result !== null}>
-            <legend><strong>{question.question}</strong></legend>
-            {(question.options ?? []).map((option, i) => {
-              const state = result ? (i === result.correct_index ? ' option--correct' : i === result.selected_index ? ' option--wrong' : '') : '';
-              return (
-                <label key={i} className={`option${state}`}>
-                  <input type="radio" name={`q-${question.id}`} checked={selected === i} onChange={() => setSelected(i)} />
-                  <span>{option}</span>
-                </label>
-              );
-            })}
-          </fieldset>
-        ) : (
-          <>
-            <p><strong>{question.question}</strong></p>
-            <TextField label="Your answer" multiline value={text} onChange={(e) => setText(e.target.value)} disabled={busy || result !== null} />
-          </>
-        )}
-        {error ? <Notice kind="error">{error}</Notice> : null}
-        {!result ? (
-          <div className="row">
-            <Button variant="primary" onClick={() => void check()} disabled={busy || !canCheck}>Check my answer</Button>
-            {!revealed ? <Button onClick={() => void reveal()} disabled={busy}>Show answer</Button> : null}
+      <article className="msg msg--assistant msg--wide">
+        <div className="msg__avatar" aria-hidden="true">AI</div>
+        <div className="msg__main">
+          <div className="msg__meta"><strong>Practice question</strong><span className="muted">page {question.source.page_number}</span></div>
+          <div className="msg__bubble">
+            {mcq ? (
+              <fieldset className="options" disabled={busy || result !== null}>
+                <legend><strong>{question.question}</strong></legend>
+                {(question.options ?? []).map((option, i) => (
+                  <OptionRow
+                    key={i}
+                    name={`q-${question.id}`}
+                    letter={letterFor(i)}
+                    text={option}
+                    checked={selected === i}
+                    onSelect={() => setSelected(i)}
+                    state={result ? (i === result.correct_index ? 'correct' : i === result.selected_index ? 'wrong' : '') : ''}
+                  />
+                ))}
+              </fieldset>
+            ) : (
+              <>
+                <p><strong>{question.question}</strong></p>
+                <TextField label="Your answer" multiline value={text} onChange={(e) => setText(e.target.value)} disabled={busy || result !== null} />
+              </>
+            )}
+            {error ? <Notice kind="error">{error}</Notice> : null}
+            {!result ? (
+              <div className="row">
+                <Button variant="primary" onClick={() => void check()} disabled={busy || !canCheck}>Check my answer</Button>
+                {!revealed ? <Button onClick={() => void reveal()} disabled={busy}>Show answer</Button> : null}
+              </div>
+            ) : null}
           </div>
-        ) : null}
+        </div>
       </article>
 
       {result ? (
-        <article className="chat__msg chat__msg--assistant"><AnswerFeedback result={result} /></article>
+        <article className="msg msg--assistant msg--wide">
+          <div className="msg__avatar" aria-hidden="true">AI</div>
+          <div className="msg__main"><div className="msg__bubble"><AnswerFeedback result={result} /></div></div>
+        </article>
       ) : revealed ? (
-        <article className="chat__msg chat__msg--assistant">
-          <p><strong>Answer:</strong> {revealed.answer}</p>
-          <p><strong>Explanation:</strong> {revealed.explanation}</p>
+        <article className="msg msg--assistant msg--wide">
+          <div className="msg__avatar" aria-hidden="true">AI</div>
+          <div className="msg__main">
+            <div className="msg__bubble">
+              <p><strong>Answer:</strong> {revealed.answer}</p>
+              <p><strong>Explanation:</strong> {revealed.explanation}</p>
+            </div>
+          </div>
         </article>
       ) : null}
     </>
@@ -103,7 +136,7 @@ export function PracticeThread({ collectionId, documentId, version }: { collecti
   const ordered = [...state.data.items].reverse(); // API is newest-first; chat reads oldest-first
   return (
     <>
-      <div id="practice-anchor" className="chat__meta muted">— Practice questions —</div>
+      <div id="practice-anchor" className="divider"><span>Practice questions</span></div>
       {ordered.map((q) => <Turn key={q.id} question={q} />)}
     </>
   );

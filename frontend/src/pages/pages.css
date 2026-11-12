@@ -1,0 +1,48 @@
+/**
+ * frontend/src/pages/pages.css
+ * Dashboard and E-Books page styles. Colors come from theme.css tokens only.
+ */
+.hero { margin-bottom: var(--space-5); }
+.hero h1 { margin-bottom: var(--space-1); }
+
+.actions { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-bottom: var(--space-6); }
+.action {
+  display: flex; align-items: flex-start; gap: var(--space-4); padding: var(--space-5);
+  border-radius: var(--radius-lg); color: var(--color-on-brand); text-decoration: none; box-shadow: var(--shadow-raised);
+  transition: transform var(--motion-duration) var(--motion-ease);
+}
+.action:hover { transform: translateY(-4px); }
+.action--1 { background: var(--action-1); }
+.action--2 { background: var(--action-2); }
+.action--3 { background: var(--action-3); }
+.action__icon { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: var(--radius-sm); background: var(--color-backdrop); }
+.action__title { margin: 0; font-family: var(--font-display); font-weight: 700; }
+.action__sub { margin: 0; opacity: 0.85; font-size: var(--text-sm); }
+
+/* ---- E-Books ---- */
+.ebooks { display: grid; gap: var(--space-6); max-width: 56rem; margin: 0 auto; }
+.ebooks__hero { text-align: center; padding: var(--space-6) var(--space-5); border-radius: var(--radius-xl); background: var(--color-surface); box-shadow: var(--shadow-raised); border: 1px solid var(--color-border); }
+.ebooks__hero-icon { display: grid; place-items: center; width: 64px; height: 64px; margin: 0 auto var(--space-4); border-radius: var(--radius-lg); background: var(--brand-gradient); color: var(--color-on-brand); box-shadow: var(--shadow-glow); }
+.ebooks__hero p { max-width: 40rem; margin-inline: auto; color: var(--color-text-muted); }
+.ebooks__hint { display: inline-flex; align-items: center; gap: var(--space-1); margin: var(--space-3) 0 0; font-size: var(--text-sm); color: var(--color-text-muted); }
+
+.benefits { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.benefit { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); box-shadow: var(--shadow-inset); background: var(--color-surface-inset); }
+.benefit__icon { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: var(--radius-sm); background: var(--color-success-bg); color: var(--color-success); }
+
+.steps { list-style: none; margin: 0; padding: 0; display: grid; }
+.step { display: flex; gap: var(--space-4); }
+.step__rail { display: flex; flex-direction: column; align-items: center; }
+.step__num { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: var(--radius-sm); background: var(--brand-gradient); color: var(--color-on-brand); font-family: var(--font-display); font-weight: 700; box-shadow: var(--shadow-glow); }
+.step__line { flex: 1; width: 2px; min-height: 24px; margin: var(--space-1) 0; background: var(--color-border); }
+.step__body { padding-bottom: var(--space-5); min-width: 0; }
+.step__title { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-1); font-family: var(--font-display); font-weight: 600; color: var(--color-text); }
+.step__title svg { color: var(--color-accent); }
+.step__desc { margin: 0; color: var(--color-text-muted); }
+.ebooks__center { display: flex; justify-content: center; }
+
+.callout { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-radius: var(--radius-lg); }
+.callout svg { flex-shrink: 0; margin-top: 2px; }
+.callout p { margin: 0; }
+.callout--info { background: var(--color-info-bg); color: var(--color-info); }
+.callout--warning { background: var(--color-warning-bg); color: var(--color-warning); }

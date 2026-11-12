@@ -29,6 +29,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.classList.toggle('dark', theme === 'dark'); // Tailwind dark mode
   }, [theme]);
 
   const toggleTheme = useCallback(() => {

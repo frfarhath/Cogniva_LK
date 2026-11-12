@@ -16,10 +16,10 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
   render() {
     if (!this.state.failed) return this.props.children;
     return (
-      <div className="page-center">
-        <Card title="Something went wrong">
-          <p>The page hit an unexpected problem. Your data is safe.</p>
-          <Button variant="primary" onClick={() => window.location.assign('/')}>Back to the dashboard</Button>
+      <div className="min-h-screen flex items-center justify-center p-4 mesh-bg bg-surface-light dark:bg-surface-dark">
+        <Card title="Something went wrong" className="max-w-md">
+          <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">The page hit an unexpected problem. Your data is safe.</p>
+          <Button onClick={() => window.location.assign('/')}>Back to the dashboard</Button>
         </Card>
       </div>
     );

@@ -4,7 +4,9 @@ import {
   useEffect,
   useRef,
   useState,
+  useId,
   type FormEvent,
+  type KeyboardEvent,
   type ReactNode,
 } from 'react';
 
@@ -20,6 +22,7 @@ import type { ChatMessage } from '../../api/types';
 import { useApi } from '../../auth/ApiProvider';
 import { ResourceBody } from '../../components/ResourceBody';
 import { Button } from '../../components/ui/Button';
+import { Icon } from '../../components/ui/Icon';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Notice } from '../../components/ui/Notice';
 import { TextField } from '../../components/ui/TextField';
@@ -153,15 +156,11 @@ export function Conversation({
   afterMessages?: ReactNode;
 }) {
   const api = useApi();
+  const inputId = useId();
 
   const load = useCallback(
     (signal: AbortSignal) =>
-      getChatHistory(
-        api,
-        documentId,
-        { limit: 200, offset: 0 },
-        signal,
-      ),
+      getChatHistory(api, documentId, { limit: 200, offset: 0 }, signal),
     [api, documentId],
   );
 
@@ -171,6 +170,7 @@ export function Conversation({
   const [formError, setFormError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState<{ text: string; baseCount: number } | null>(null);
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState('');
@@ -181,34 +181,30 @@ export function Conversation({
   const { cooling, start } = useCooldown(COOLDOWN_MS);
   const endRef = useRef<HTMLDivElement>(null);
 
-  const count =
-    state.status === 'success' ? state.data.items.length : 0;
+  const count = state.status === 'success' ? state.data.items.length : 0;
+  const showPending = pending !== null && count === pending.baseCount;
 
   useEffect(() => {
     endRef.current?.scrollIntoView?.({ block: 'nearest' });
-  }, [count]);
+  }, [count, busy]);
 
   /** Runs one LLM-backed call. Never retried automatically; rate limits start a cooldown. */
-  async function run(
-    action: () => Promise<unknown>,
-    onDone: () => void,
-  ) {
+  async function run(action: () => Promise<unknown>, onDone: () => void, pendingText?: string) {
     if (busy || cooling) return;
 
     setBusy(true);
     setError(null);
+    setPending(pendingText ? { text: pendingText, baseCount: count } : null);
 
     try {
       await action();
       onDone();
       refresh();
     } catch (e) {
+      setPending(null);
       setError(describeError(e));
 
-      if (
-        e instanceof ApiError &&
-        (e.code === 'llm_rate_limited' || e.code === 'rate_limited')
-      ) {
+      if (e instanceof ApiError && (e.code === 'llm_rate_limited' || e.code === 'rate_limited')) {
         start();
       }
     } finally {
@@ -230,15 +226,19 @@ export function Conversation({
 
     if (problem) return;
 
+    const text = question.trim();
     void run(
-      () =>
-        askDocument(api, documentId, {
-          question: question.trim(),
-          topK: TOP_K,
-          topicId: topicId || undefined,
-        }),
+      () => askDocument(api, documentId, { question: text, topK: TOP_K, topicId: topicId || undefined }),
       () => setQuestion(''),
+      text,
     );
+  }
+
+  function onComposerKey(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      event.currentTarget.form?.requestSubmit();
+    }
   }
 
   function saveEdit(event: FormEvent) {
@@ -252,18 +252,14 @@ export function Conversation({
     if (problem) return;
 
     void run(
-      () =>
-        editChatMessage(api, documentId, editingId, {
-          question: editText.trim(),
-          topK: TOP_K,
-          topicId: topicId || undefined,
-        }),
+      () => editChatMessage(api, documentId, editingId, { question: editText.trim(), topK: TOP_K, topicId: topicId || undefined }),
       () => setEditingId(null),
     );
   }
 
   async function clear() {
     setBusy(true);
+    setPending(null);
 
     try {
       await clearChat(api, documentId);
@@ -277,145 +273,141 @@ export function Conversation({
   }
 
   return (
-    <div className="stack">
+    <div className="convo">
       <ResourceBody state={state} reload={reload}>
-        {(page) =>
-          page.items.length === 0 ? (
-            <>
-              <div className="empty">
-                <p>
-                  <strong>No messages yet.</strong>
-                </p>
+        {(page) => (
+          <div className="chat" role="log" aria-label="Conversation">
+            {page.items.length === 0 && !showPending ? (
+              <div className="empty empty--chat">
+                <span className="empty__icon"><Icon name="book" size={28} /></span>
+                <p><strong>No messages yet.</strong></p>
                 <p>
                   Ask a question about this document. Follow-ups such as
                   “explain that more simply” work too.
                 </p>
               </div>
+            ) : null}
 
-              <div className="chat">
-                {afterMessages}
-              </div>
-            </>
-          ) : (
-            <div
-              className="chat"
-              role="log"
-              aria-label="Conversation"
-            >
-              {page.items.map((m) => (
-                <article
-                  key={m.id}
-                  className={`chat__msg chat__msg--${m.role}`}
-                >
-                  <div className="chat__meta">
-                    <strong>
-                      {m.role === 'user' ? 'You' : 'Assistant'}
-                    </strong>
-
-                    <span className="muted">
-                      {formatDate(m.created_at)}
-                    </span>
+            {page.items.map((m) => (
+              <article key={m.id} className={`msg msg--${m.role}`}>
+                <div className="msg__avatar" aria-hidden="true">{m.role === 'user' ? 'U' : 'AI'}</div>
+                <div className="msg__main">
+                  <div className="msg__meta">
+                    <strong>{m.role === 'user' ? 'You' : 'Assistant'}</strong>
+                    <span className="muted">{formatDate(m.created_at)}</span>
                   </div>
 
                   {m.role === 'assistant' ? (
-                    <AssistantBody message={m} />
+                    <div className="msg__bubble">
+                      <AssistantBody message={m} />
+                    </div>
                   ) : editingId === m.id ? (
-                    <form
-                      className="form"
-                      onSubmit={saveEdit}
-                      noValidate
-                    >
+                    <form className="form msg__edit-form" onSubmit={saveEdit} noValidate>
                       <TextField
                         label="Edit your question"
                         multiline
                         value={editText}
-                        onChange={(e) =>
-                          setEditText(e.target.value)
-                        }
+                        onChange={(e) => setEditText(e.target.value)}
                         error={editError}
                         hint="This question and every message after it will be replaced."
                       />
-
                       <div className="form__actions">
-                        <Button
-                          type="submit"
-                          variant="primary"
-                          disabled={busy || cooling}
-                        >
+                        <Button type="submit" variant="primary" disabled={busy || cooling}>
                           {busy ? 'Thinking…' : 'Save and re-ask'}
                         </Button>
-
-                        <Button
-                          onClick={() => setEditingId(null)}
-                          disabled={busy}
-                        >
-                          Cancel
-                        </Button>
+                        <Button onClick={() => setEditingId(null)} disabled={busy}>Cancel</Button>
                       </div>
                     </form>
                   ) : (
                     <>
-                      <p className="passage__text">{m.content}</p>
-
-                      <div>
-                        <Button
-                          disabled={busy}
-                          onClick={() => {
-                            setEditingId(m.id);
-                            setEditText(m.content);
-                            setEditError(undefined);
-                          }}
-                          aria-label={`Edit question: ${m.content.slice(0, 40)}`}
-                        >
-                          Edit
-                        </Button>
+                      <div className="msg__bubble">
+                        <p className="passage__text">{m.content}</p>
                       </div>
+                      <Button
+                        className="btn--sm"
+                        disabled={busy}
+                        onClick={() => {
+                          setEditingId(m.id);
+                          setEditText(m.content);
+                          setEditError(undefined);
+                        }}
+                        aria-label={`Edit question: ${m.content.slice(0, 40)}`}
+                      >
+                        <Icon name="edit" size={14} /> Edit
+                      </Button>
                     </>
                   )}
-                </article>
-              ))}
+                </div>
+              </article>
+            ))}
 
-              {afterMessages}
+            {showPending && pending ? (
+              <article className="msg msg--user">
+                <div className="msg__avatar" aria-hidden="true">U</div>
+                <div className="msg__main">
+                  <div className="msg__bubble"><p className="passage__text">{pending.text}</p></div>
+                </div>
+              </article>
+            ) : null}
 
-              <div ref={endRef} />
-            </div>
-          )
-        }
+            {busy ? (
+              <article className="msg msg--assistant">
+                <div className="msg__avatar" aria-hidden="true">AI</div>
+                <div className="msg__main">
+                  <div className="msg__bubble typing" role="status">
+                    <span className="typing__dot" />
+                    <span className="typing__dot" />
+                    <span className="typing__dot" />
+                    <span className="muted">Thinking… this can take up to a minute</span>
+                  </div>
+                </div>
+              </article>
+            ) : null}
+
+            {afterMessages}
+
+            <div ref={endRef} />
+          </div>
+        )}
       </ResourceBody>
 
       {error ? <Notice kind="error">{error}</Notice> : null}
 
-      <form className="form" onSubmit={submit} noValidate>
-        <TextField
-          label="Your question"
-          multiline
-          value={question}
-          onChange={(e) => setQuestion(e.target.value)}
-          error={formError}
-          hint="Answers use only this document and cite its pages."
-        />
+      <form className="composer" onSubmit={submit} noValidate>
+        <div className={`composer__box${formError ? ' composer__box--error' : ''}`}>
+          <textarea
+            id={inputId}
+            className="composer__input"
+            rows={1}
+            aria-label="Your question"
+            aria-invalid={formError ? true : undefined}
+            aria-describedby={`${inputId}-hint`}
+            placeholder="Ask anything about your document..."
+            value={question}
+            disabled={busy}
+            onChange={(e) => setQuestion(e.target.value)}
+            onKeyDown={onComposerKey}
+          />
+          <button
+            type="submit"
+            className="composer__send"
+            disabled={busy || cooling}
+            aria-label={busy ? 'Thinking' : cooling ? 'Please wait a moment' : 'Send'}
+          >
+            {busy ? <span className="spinner" aria-hidden="true" /> : <Icon name="send" size={16} />}
+          </button>
+        </div>
+        {formError ? <span className="field__error">{formError}</span> : null}
+        <p id={`${inputId}-hint`} className="composer__hint">
+          {cooling
+            ? 'Please wait a moment…'
+            : 'Answers use only this document and cite its pages · Enter to send · Shift+Enter for new line'}
+        </p>
 
         <div className="form__actions">
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={busy || cooling}
-          >
-            {busy
-              ? 'Thinking… this can take up to a minute'
-              : cooling
-                ? 'Please wait a moment…'
-                : 'Send'}
-          </Button>
-
           {actions}
-
           {count > 0 ? (
-            <Button
-              variant="danger"
-              onClick={() => setConfirmClear(true)}
-              disabled={busy}
-            >
+            <Button variant="danger" onClick={() => setConfirmClear(true)} disabled={busy}>
               Clear conversation
             </Button>
           ) : null}

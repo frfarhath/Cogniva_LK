@@ -5,7 +5,6 @@ import { Notice } from '../../components/ui/Notice';
 import { TextField } from '../../components/ui/TextField';
 import { DESCRIPTION_MAX, NAME_MAX } from '../../config/limits';
 import { fieldErrorsFrom, type FieldErrors } from '../../lib/formErrors';
-import '../../components/ui/forms.css';
 
 export interface CollectionValues {
   name: string;
@@ -49,19 +48,13 @@ export function CollectionForm({ initial = { name: '', description: '' }, submit
   }
 
   return (
-    <form className="form" onSubmit={handleSubmit} noValidate>
+    <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
       <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} error={errors.name} autoComplete="off" required />
-      <TextField
-        label="Description (optional)"
-        multiline
-        value={description}
-        onChange={(e) => setDescription(e.target.value)}
-        error={errors.description}
-      />
+      <TextField label="Description (optional)" multiline value={description} onChange={(e) => setDescription(e.target.value)} error={errors.description} />
       {errors.form ? <Notice kind="error">{errors.form}</Notice> : null}
-      <div className="form__actions">
-        <Button type="submit" variant="primary" disabled={busy}>{busy ? 'Saving…' : submitLabel}</Button>
-        {onCancel ? <Button onClick={onCancel} disabled={busy}>Cancel</Button> : null}
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" disabled={busy}>{busy ? 'Saving…' : submitLabel}</Button>
+        {onCancel ? <Button variant="secondary" onClick={onCancel} disabled={busy}>Cancel</Button> : null}
       </div>
     </form>
   );
