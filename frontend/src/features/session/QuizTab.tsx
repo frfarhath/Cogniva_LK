@@ -171,20 +171,51 @@ export function QuizTab({ collectionId, documentId, topicId, topics, onTopicChan
               <TextField label="How many (1–10)" type="number" inputMode="numeric" value={count} onChange={(e) => setCount(e.target.value)} error={countError} />
             </div>
 
-            {topics.length > 0 && (
-              <div>
-                <p className="text-sm font-display font-semibold text-slate-600 dark:text-slate-300 mb-2 flex items-center gap-2">
-                  <Tag size={13} className="text-brand-500" aria-hidden="true" /> Focus Topic <span className="text-slate-400 font-normal">(optional)</span>
-                </p>
-                <div className="flex flex-wrap gap-2" role="group" aria-label="Focus topic">
-                  {[['', 'All Topics'] as [string, string], ...topics].map(([id, name]) => (
-                    <button key={id || 'all'} type="button" aria-pressed={topicId === id} onClick={() => onTopicChange(id)} className={`px-3 py-1.5 rounded-xl text-xs font-display font-semibold transition-all border-2 ${topicId === id ? 'bg-brand-gradient text-white border-transparent shadow-glow' : 'bg-transparent border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:border-brand-400'}`}>
-                      {name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+            <div>
+  <p className="text-sm font-display font-semibold text-slate-600 dark:text-slate-300 mb-2 flex items-center gap-2">
+    <Tag size={13} className="text-brand-500" aria-hidden="true" />
+    Focus Topic
+    <span className="text-slate-400 font-normal">(optional)</span>
+  </p>
+
+  <div className="flex flex-wrap gap-2" role="group" aria-label="Focus topic">
+    <button
+      key="all"
+      type="button"
+      aria-pressed={!topicId}
+      onClick={() => onTopicChange('')}
+      className={`px-3 py-1.5 rounded-xl text-xs font-display font-semibold transition-all border-2 ${
+        !topicId
+          ? 'bg-brand-gradient text-white border-transparent shadow-glow'
+          : 'bg-transparent border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:border-brand-400'
+      }`}
+    >
+      All Topics
+    </button>
+
+    {topics.map(([id, name]) => (
+      <button
+        key={id}
+        type="button"
+        aria-pressed={topicId === id}
+        onClick={() => onTopicChange(id)}
+        className={`px-3 py-1.5 rounded-xl text-xs font-display font-semibold transition-all border-2 ${
+          topicId === id
+            ? 'bg-brand-gradient text-white border-transparent shadow-glow'
+            : 'bg-transparent border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:border-brand-400'
+        }`}
+      >
+        {name}
+      </button>
+    ))}
+  </div>
+
+  {topics.length === 0 && (
+    <p className="text-xs text-slate-400 mt-2">
+      No topics detected. Questions will be generated from the entire PDF.
+    </p>
+  )}
+</div>
 
             {error && (
               <div role="alert" className="flex items-start gap-3 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 rounded-2xl px-4 py-3">

@@ -77,7 +77,7 @@ export function SidebarContent({ expanded, onNavigate }: { expanded: boolean; on
   return (
     <div className="flex-1 min-h-0 flex flex-col">
       <nav aria-label="Main" className="px-3 flex flex-col gap-1">
-        <NavLink to="/" end aria-label="Dashboard" onClick={onNavigate} className={({ isActive }) => linkClass(isActive, expanded)}>
+        <NavLink to="/dashboard" end aria-label="Dashboard" onClick={onNavigate} className={({ isActive }) => linkClass(isActive, expanded)}>
           <LayoutDashboard size={20} className="flex-shrink-0" aria-hidden="true" />
           {label(expanded, 'Dashboard')}
         </NavLink>
@@ -85,15 +85,22 @@ export function SidebarContent({ expanded, onNavigate }: { expanded: boolean; on
           <Library size={20} className="flex-shrink-0" aria-hidden="true" />
           {label(expanded, 'Official E-Books')}
         </NavLink>
-        <button
-          type="button"
-          aria-label="Create collection"
-          onClick={() => { onNavigate?.(); openCreate(); }}
-          className={`flex items-center gap-3 rounded-2xl font-display font-semibold text-sm bg-brand-gradient text-white shadow-glow hover:opacity-90 transition-all ${expanded ? 'px-3 py-3' : 'px-3 py-3 justify-center'}`}
-        >
-          <FolderPlus size={20} className="flex-shrink-0" aria-hidden="true" />
-          {label(expanded, 'Create Collection')}
-        </button>
+       
+<button
+  type="button"
+  aria-label="Create collection"
+  onClick={() => {
+    onNavigate?.();
+    openCreate();
+  }}
+  className={`flex items-center gap-3 rounded-2xl font-display font-semibold text-sm transition-all duration-200 ${
+    expanded ? 'px-3 py-3' : 'px-3 py-3 justify-center'
+  } text-slate-500 dark:text-slate-400 hover:bg-brand-50 dark:hover:bg-brand-500/10 hover:text-brand-600 dark:hover:text-brand-400 active:bg-brand-gradient active:text-white active:shadow-glow`}
+>
+  <FolderPlus size={20} className="flex-shrink-0" aria-hidden="true" />
+  {label(expanded, 'Create Collection')}
+</button>
+
       </nav>
 
       {expanded && (

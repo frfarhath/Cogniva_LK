@@ -1,7 +1,7 @@
 //frontend/src/pages/DashboardPage.tsx
 import { useUser } from '@clerk/clerk-react';
 import { motion } from 'framer-motion';
-import { BookOpen, FolderOpen, FolderPlus, Library, ServerCog, ShieldCheck, Trash2, UploadCloud, Clock } from 'lucide-react';
+import { BookOpen, FolderOpen, FolderPlus, Library, ServerCog, ShieldCheck, Trash2, Search, Clock } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { deleteCollection, getMe, getReadiness } from '../api/endpoints';
@@ -60,12 +60,29 @@ export function DashboardPage() {
     }
   }
 
-  const actions = [
-    { icon: FolderPlus, label: 'Create a Collection', sub: 'Organise a subject or course', gradient: 'from-blue-500 to-indigo-500', onClick: openCreate },
-    { icon: UploadCloud, label: 'Upload PDFs', sub: 'Add study material to a collection', gradient: 'from-violet-500 to-purple-500', href: '#collections' },
-    { icon: Library, label: 'Official E-Books', sub: 'Free government textbooks', gradient: 'from-emerald-500 to-teal-500', to: '/ebooks' },
-  ];
-
+ const actions = [
+  {
+    icon: FolderPlus,
+    label: 'Create a Collection',
+    sub: 'Organise a subject or course',
+    gradient: 'from-blue-500 to-indigo-500',
+    onClick: openCreate
+  },
+  {
+    icon: Search,
+    label: 'Search Documents',
+    sub: 'Find study materials and textbooks',
+    gradient: 'from-violet-500 to-purple-500',
+    href: '#collections' 
+  },
+  {
+    icon: Library,
+    label: 'Official E-Books',
+    sub: 'Free government textbooks',
+    gradient: 'from-emerald-500 to-teal-500',
+    to: '/ebooks'
+  },
+];
   return (
     <div className="max-w-6xl mx-auto">
       <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
