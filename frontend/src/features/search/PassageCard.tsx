@@ -6,7 +6,7 @@ interface Props {
   label?: string;
   filename: string;
   page: number;
-  score: number;
+  score?: number | null;
   content: string;
   active?: boolean;
 }
@@ -19,7 +19,7 @@ export function PassageCard({ id, label, filename, page, score, content, active 
         {label ? <span className="badge badge--info">{label}</span> : null}
         <span>{filename}</span>
         <span className="muted">page {page}</span>
-        <span className="muted">score {formatScore(score)}</span>
+        {score != null ? <span className="muted">score {formatScore(score)}</span> : null}
       </div>
       <p className="passage__text">{content}</p>
     </li>

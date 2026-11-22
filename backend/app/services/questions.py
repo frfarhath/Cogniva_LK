@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.errors import ConflictError, NotFoundError
+from app.grounding.boilerplate import is_boilerplate_chunk
 from app.grounding.questions import (
     KIND_MCQ,
     QuestionDraft,
@@ -44,7 +45,7 @@ from app.services.answering import LLMNotConfiguredError, _api_error
 logger = logging.getLogger(__name__)
 
 CANDIDATE_POOL = 500
-TOKENS_PER_QUESTION = 250
+TOKENS_PER_QUESTION = 600
 MAX_OUTPUT_TOKENS = 8000
 GENERATION_CANDIDATE_MULTIPLIER = 2
 NEAR_DUPLICATE_HISTORY = 200
@@ -95,6 +96,21 @@ _SHORT_RULES = (
     "Return only the JSON object required by the output schema."
 )
 
+_STYLE_RULES = (
+    "Write exam-style questions that test understanding, not recall of a definition. "
+    "Do NOT start a question with 'What is', 'What are', 'Define', 'Explain', "
+    "'Give examples of' or 'What are the features/characteristics of'. "
+    "Mix these styles: "
+    "(1) a short real-life situation the learner must classify or identify using the source; "
+    "(2) 'Which of the following is NOT ...' or 'Which is the exception?'; "
+    "(3) cause and effect ('What happens to X when Y?'); "
+    "(4) telling apart two things the source distinguishes; "
+    "(5) 'Which statement is correct?' with three false statements taken from nearby facts; "
+    "(6) a sentence with a blank to complete. "
+    "Every wrong option must be plausible: use other real terms, items or statements from the "
+    "same source, never silly or unrelated options. "
+    "The correct option and the explanation must still restate the source's own wording. "
+)
 
 class NoSourceMaterialError(ConflictError):
     code = "no_source_material"
@@ -191,7 +207,7 @@ def build_messages(
         user += f"\n\nThese questions already exist. Do not repeat or rephrase them:\n{listed}"
 
     return [
-        ChatMessage("system", _COMMON_RULES + rules),
+        ChatMessage("system", _COMMON_RULES + _STYLE_RULES + rules),
         ChatMessage("user", user),
     ]
 
@@ -265,6 +281,8 @@ def generate_questions(
         min_chars=settings.question_min_chunk_chars,
         limit=CANDIDATE_POOL,
     )
+
+    rows = [row for row in rows if not is_boilerplate_chunk(row.content)]
 
     if not rows:
         raise NoSourceMaterialError()

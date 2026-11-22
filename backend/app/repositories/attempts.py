@@ -3,6 +3,7 @@
 """Persistence for quiz attempts and progress summaries. Every read is owner-scoped."""
 
 import uuid
+from datetime import datetime
 
 from sqlalchemy import case, delete, distinct, func, select
 from sqlalchemy.orm import Session
@@ -150,3 +151,52 @@ def delete_for_collection(
     )
 
     return int(result.rowcount or 0)
+
+
+def topic_question_counts(
+    db: Session, owner_id: uuid.UUID, collection_id: uuid.UUID, document_id: uuid.UUID
+) -> dict[uuid.UUID | None, tuple[int, int]]:
+    """{topic_id: (questions generated, distinct questions attempted)} for one document."""
+    totals = db.execute(
+        select(Question.topic_id, func.count(Question.id))
+        .where(
+            Question.owner_id == owner_id,
+            Question.collection_id == collection_id,
+            Question.document_id == document_id,
+        )
+        .group_by(Question.topic_id)
+    ).all()
+    attempted = db.execute(
+        select(Question.topic_id, func.count(distinct(Attempt.question_id)))
+        .select_from(Attempt)
+        .join(Question, Question.id == Attempt.question_id)
+        .where(
+            Attempt.owner_id == owner_id,
+            Attempt.collection_id == collection_id,
+            Question.document_id == document_id,
+        )
+        .group_by(Question.topic_id)
+    ).all()
+    tried = {topic: int(n) for topic, n in attempted}
+    return {topic: (int(n), tried.get(topic, 0)) for topic, n in totals}
+
+
+def attempt_times(
+    db: Session,
+    owner_id: uuid.UUID,
+    collection_id: uuid.UUID,
+    document_id: uuid.UUID,
+    since: datetime,
+) -> list[tuple[datetime, bool]]:
+    rows = db.execute(
+        select(Attempt.created_at, Attempt.is_correct)
+        .select_from(Attempt)
+        .join(Question, Question.id == Attempt.question_id)
+        .where(
+            Attempt.owner_id == owner_id,
+            Attempt.collection_id == collection_id,
+            Question.document_id == document_id,
+            Attempt.created_at >= since,
+        )
+    )
+    return [(created, bool(ok)) for created, ok in rows]

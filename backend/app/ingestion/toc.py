@@ -39,8 +39,13 @@ _CHAPTER = r"(?:(?:chapter|unit|lesson|section|part|module)\s+)?"
 # Between title and page: a dot leader, or just whitespace.
 _LEADER = r"(?:\s*" + _DOTS + r"\s*|\s+)"
 
+# Between a number and its title: "1.", "1)", "1 ", a spaced dash ("1 - ", "1 \u2013 "), or a dot
+# glued to the title ("1.Water"). A dash needs spaces on both sides and a glued dot needs a
+# letter after it, so "3-D Models" and "1.5Litres" are never read as numbered rows.
+_NUM_SEP = r"(?:[.:)]?\s+|\s+[\u2013\u2014-]\s+|\.(?=[^\W\d_]))"
+
 _NUMBERED_RE = re.compile(
-    r"^\s*" + _CHAPTER + r"(?P<num>\d{1,3}(?:\.\d{1,3}){0,3})[.:)]?\s+"
+    r"^\s*" + _CHAPTER + r"(?P<num>\d{1,3}(?:\.\d{1,3}){0,3})" + _NUM_SEP +
     r"(?P<title>[^\W\d_].*?)" + _LEADER + r"(?P<page>\d{1,4})\s*$",
     re.IGNORECASE,
 )
@@ -49,11 +54,11 @@ _UNNUMBERED_RE = re.compile(
 )
 _PAGE_ONLY_RE = re.compile(r"^\d{1,4}$")
 _NUMBER_START_RE = re.compile(
-    r"^\s*" + _CHAPTER + r"\d{1,3}(?:\.\d{1,3}){0,3}[.:)]?\s+\S", re.IGNORECASE
+    r"^\s*" + _CHAPTER + r"\d{1,3}(?:\.\d{1,3}){0,3}" + _NUM_SEP + r"\S", re.IGNORECASE
 )
 _LEADER_END_RE = re.compile(r"^\s*[^\W\d_].*" + _DOTS + r"\s*$")
 _LEADING_NUMBER_RE = re.compile(
-    r"^\s*" + _CHAPTER + r"\d{1,3}(?:\.\d{1,3})*[.:)]?\s+", re.IGNORECASE
+    r"^\s*" + _CHAPTER + r"\d{1,3}(?:\.\d{1,3})*" + _NUM_SEP, re.IGNORECASE
 )
 
 

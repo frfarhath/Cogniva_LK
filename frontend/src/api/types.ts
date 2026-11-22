@@ -246,11 +246,11 @@ export interface GenerateResponse {
 
 export interface ChatSource {
   source_id: string;
-  chunk_id: string;
+  chunk_id: string | null;
   document_id: string;
   document_filename: string;
   page_number: number;
-  score: number;
+  score: number | null;
   content: string;
 }
 
@@ -283,4 +283,35 @@ export interface ChatMessage {
 export interface ChatExchangeResponse {
   user_message: ChatMessage;
   assistant_message: ChatMessage;
+}
+
+// ---- Insights ----
+
+export type CoverageStatus = 'not_started' | 'needs_review' | 'on_track' | 'mastered';
+
+export interface TopicCoverage {
+  topic_id: string | null;
+  topic_name: string;
+  start_page: number | null;
+  end_page: number | null;
+  questions_total: number;
+  questions_attempted: number;
+  attempts: number;
+  correct: number;
+  accuracy: number;
+  status: CoverageStatus;
+}
+
+export interface DailyProgress {
+  date: string;
+  attempts: number;
+  correct: number;
+}
+
+export interface InsightsResponse {
+  topics_total: number;
+  topics_covered: number;
+  current_streak_days: number;
+  topics: TopicCoverage[];
+  daily: DailyProgress[];
 }

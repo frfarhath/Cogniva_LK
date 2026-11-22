@@ -1,15 +1,10 @@
 # backend/app/grounding/questions.py
-"""Checks for generated practice questions: shape, grounding of the answer, and duplicates.
-
-Grounding reuses the lexical faithfulness check, so it carries the same limits: it catches
-invented facts and off-topic text, not subtle falsehoods. Very short answers (fewer than three
-content words, e.g. "Mitochondria") are too short to judge and pass that check; the cited
-explanation is still checked.
-"""
+"""Checks for generated practice questions: shape, grounding of the answer, and duplicates."""
 
 import hashlib
 from dataclasses import dataclass
 
+from app.grounding.boilerplate import is_metadata_question
 from app.grounding.faithfulness import check_faithfulness
 from app.grounding.text import Sentence, split_sentences, word_tokens
 
@@ -65,6 +60,8 @@ def validate_draft(
         return "bad_question"
     if len(word_tokens(question)) < 3:
         return "bad_question"
+    if is_metadata_question(question):
+        return "metadata_question"
     if not draft.explanation.strip():
         return "missing_explanation"
 

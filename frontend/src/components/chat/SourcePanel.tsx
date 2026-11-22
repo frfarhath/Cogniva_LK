@@ -28,7 +28,7 @@ export default function SourcePanel({ messageId, sources, open, onOpenChange }: 
               <li key={src.source_id} id={`source-${messageId}-${src.source_id}`} tabIndex={-1} className="rounded-xl border border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 px-3 py-2 focus:ring-2 focus:ring-brand-500 outline-none">
                 <div className="flex items-center justify-between gap-3 mb-1 flex-wrap">
                   <span className="text-xs font-display font-semibold text-brand-500">{src.source_id} · {src.document_filename}</span>
-                  <span className="text-xs text-slate-400">page {src.page_number} · score {formatScore(src.score)}</span>
+                  <span className="text-xs text-slate-400">page {src.page_number}{src.score != null ? ` · score ${formatScore(src.score)}` : ''}</span>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed whitespace-pre-wrap break-words">{src.content}</p>
               </li>

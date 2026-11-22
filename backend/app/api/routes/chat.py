@@ -18,6 +18,7 @@ from app.schemas.chat import (
     ChatAskRequest,
     ChatExchangeResponse,
     ChatMessageResponse,
+    PracticeAskRequest,
     to_chat_message,
 )
 from app.schemas.common import Page
@@ -123,3 +124,16 @@ def edit_chat_message(
             embedder=embedder, index_store=index_store, llm=llm, settings=settings,
         )
     )
+
+
+@router.post(
+    "/documents/{document_id}/chat/practice",
+    response_model=ChatExchangeResponse,
+    status_code=201,
+    summary="Add a practice question and its cited answer to the document's chat",
+    responses={404: {"description": "Document or question not found"}},
+)
+def ask_practice_question(
+    document_id: uuid.UUID, payload: PracticeAskRequest, user: CurrentUser, db: DbSession
+) -> ChatExchangeResponse:
+    return _exchange(chat_service.ask_practice(db, user, document_id, payload.question_id))

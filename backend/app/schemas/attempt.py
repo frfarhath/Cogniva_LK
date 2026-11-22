@@ -1,8 +1,9 @@
-# backend/app/schemas/attempt.py
+
 """Request and response schemas for quiz attempts and progress."""
 
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -54,6 +55,36 @@ class ProgressResponse(BaseModel):
     questions_attempted: int
     questions_total: int
     topics: list[TopicProgress]
+
+
+CoverageStatus = Literal["not_started", "needs_review", "on_track", "mastered"]
+
+
+class TopicCoverage(BaseModel):
+    topic_id: uuid.UUID | None  # None = questions generated for the whole document
+    topic_name: str
+    start_page: int | None
+    end_page: int | None
+    questions_total: int
+    questions_attempted: int
+    attempts: int
+    correct: int
+    accuracy: float
+    status: CoverageStatus
+
+
+class DailyProgress(BaseModel):
+    date: str  # YYYY-MM-DD (UTC)
+    attempts: int
+    correct: int
+
+
+class InsightsResponse(BaseModel):
+    topics_total: int
+    topics_covered: int
+    current_streak_days: int
+    topics: list[TopicCoverage]
+    daily: list[DailyProgress]
 
 
 def accuracy(correct: int, attempts: int) -> float:

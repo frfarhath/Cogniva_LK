@@ -24,11 +24,11 @@ class ChatAskRequest(BaseModel):
 
 class ChatSource(BaseModel):
     source_id: str
-    chunk_id: uuid.UUID
+    chunk_id: uuid.UUID | None = None
     document_id: uuid.UUID
     document_filename: str
     page_number: int
-    score: float
+    score: float | None = None
     content: str
 
 
@@ -59,6 +59,13 @@ class ChatExchangeResponse(BaseModel):
     user_message: ChatMessageResponse
     assistant_message: ChatMessageResponse
 
+class PracticeAskRequest(BaseModel):
+    """Put one generated practice question (and its stored answer) into a document's chat."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    question_id: uuid.UUID
+
 
 def to_chat_message(message: ChatMessage) -> ChatMessageResponse:
     return ChatMessageResponse(
@@ -75,3 +82,5 @@ def to_chat_message(message: ChatMessage) -> ChatMessageResponse:
         verification=ChatVerification(**message.verification) if message.verification else None,
         created_at=message.created_at,
     )
+
+

@@ -11,6 +11,7 @@ import { Notice } from '../../components/ui/Notice';
 import { MAX_FILES_PER_UPLOAD, MAX_UPLOAD_MB } from '../../config/limits';
 import { formatBytes } from '../../lib/format';
 import { validateFiles } from '../../lib/uploadValidation';
+import { ProcessingCard } from './ProcessingCard';
 
 const OUTCOME: Record<UploadResult['outcome'], { label: string; cls: string; glyph: string }> = {
   accepted: { label: 'Accepted for processing', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400', glyph: '✓' },
@@ -127,6 +128,11 @@ export function UploadPanel({ collectionId, onUploaded }: { collectionId: string
               {result.accepted} accepted, {result.duplicates} duplicate, {result.rejected} rejected.
             </Notice>
             <ul className="flex flex-col gap-2" aria-label="Upload results">
+              {result.results
+              .filter((r) => r.outcome === 'accepted' && r.document_id)
+              .map((r) => (
+                <ProcessingCard key={r.document_id} collectionId={collectionId} documentId={r.document_id as string} filename={r.filename} />
+              ))}
               {result.results.map((r, index) => {
                 const info = OUTCOME[r.outcome];
                 return (

@@ -354,3 +354,23 @@ export const submitAttempt = (
       },
     },
   );
+
+export const askPracticeQuestion = (
+  api: ApiClient,
+  documentId: string,
+  questionId: string,
+) =>
+  api.post<ChatExchangeResponse>(
+    `${API_PREFIX}/documents/${id(documentId)}/chat/practice`,
+    { json: { question_id: questionId } },
+  );
+
+export const getDocumentInsights = (
+  api: ApiClient,
+  documentId: string,
+  signal?: AbortSignal,
+) =>
+  api.get<InsightsResponse>(
+    `${API_PREFIX}/documents/${id(documentId)}/insights`,
+    { signal },
+  );

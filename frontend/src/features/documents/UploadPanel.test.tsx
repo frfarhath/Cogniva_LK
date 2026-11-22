@@ -1,6 +1,7 @@
 //frontend/src/features/documents/UploadPanel.test.tsx
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeFakeApi } from '../../test/fakeApi';
 import { UploadPanel } from './UploadPanel';
@@ -11,15 +12,31 @@ vi.mock('../../auth/ApiProvider', () => ({ useApi: () => api.current }));
 const pdf = (name: string) => new File(['%PDF-1.4'], name, { type: 'application/pdf' });
 const user = userEvent.setup({ applyAccept: false });
 
+// ProcessingCard renders a router <Link>, so the panel must be inside a router.
+const renderPanel = (onUploaded: () => void = vi.fn()) =>
+  render(
+    <MemoryRouter>
+      <UploadPanel collectionId="c1" onUploaded={onUploaded} />
+    </MemoryRouter>,
+  );
+
 describe('UploadPanel', () => {
   let fake: ReturnType<typeof makeFakeApi>;
   beforeEach(() => {
     fake = makeFakeApi();
+    // ProcessingCard polls GET /documents/:id for each accepted file.
+    fake.get.mockResolvedValue({
+      id: 'd1',
+      original_filename: 'a.pdf',
+      status: 'ready',
+      chunk_count: 3,
+      error: null,
+    });
     api.current = fake;
   });
 
   it('rejects non-PDF files locally without calling the API', async () => {
-    render(<UploadPanel collectionId="c1" onUploaded={vi.fn()} />);
+    renderPanel();
     await user.upload(screen.getByLabelText('Choose PDF files'), new File(['x'], 'notes.txt', { type: 'text/plain' }));
     expect(screen.getByText(/notes.txt: only .pdf files/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Upload/ })).not.toBeInTheDocument();
@@ -36,12 +53,15 @@ describe('UploadPanel', () => {
       ],
     });
     const onUploaded = vi.fn();
-    render(<UploadPanel collectionId="c1" onUploaded={onUploaded} />);
+    renderPanel(onUploaded);
     await user.upload(screen.getByLabelText('Choose PDF files'), [pdf('a.pdf'), pdf('b.pdf'), pdf('c.pdf')]);
     await user.click(screen.getByRole('button', { name: 'Upload 3 files' }));
     expect(await screen.findByText('1 accepted, 1 duplicate, 1 rejected.')).toBeInTheDocument();
     expect(screen.getByText('Already in this collection')).toBeInTheDocument();
     expect(screen.getByText(/The file content is not a PDF/)).toBeInTheDocument();
+    // The accepted file gets a staged card that ends in "Start Studying".
+    expect(await screen.findByText('Your session is ready!')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Start Studying/ })).toHaveAttribute('href', '/collections/c1/documents/d1');
     expect(fake.post).toHaveBeenCalledTimes(1);
     expect(onUploaded).toHaveBeenCalledTimes(1);
   });
@@ -49,7 +69,7 @@ describe('UploadPanel', () => {
   it('keeps the selection and never retries when the upload fails', async () => {
     const { ApiError } = await import('../../api/errors');
     fake.post.mockRejectedValue(new ApiError({ status: 413, code: 'payload_too_large', message: 'x' }));
-    render(<UploadPanel collectionId="c1" onUploaded={vi.fn()} />);
+    renderPanel();
     await user.upload(screen.getByLabelText('Choose PDF files'), pdf('a.pdf'));
     await user.click(screen.getByRole('button', { name: 'Upload 1 file' }));
     expect(await screen.findByText(/The upload is too large/)).toBeInTheDocument();

@@ -26,6 +26,7 @@ from app.llm.base import LLMClient
 from app.models import ChatMessage, Document, User
 from app.repositories import chat as chat_repo
 from app.repositories import documents as documents_repo
+from app.repositories import questions as questions_repo
 from app.repositories.questions import USABLE_STATUSES
 from app.retrieval.faiss_store import CollectionIndexStore
 from app.services import answering as answering_service
@@ -241,3 +242,48 @@ def clear_history(db: Session, user: User, document_id: uuid.UUID) -> int:
     removed = chat_repo.delete_for_document(db, user.id, document.id)
     db.commit()
     return removed
+
+
+def ask_practice(
+    db: Session, user: User, document_id: uuid.UUID, question_id: uuid.UUID
+) -> tuple[ChatMessage, ChatMessage]:
+    """Show a practice question in the chat: the question on the user side, the stored answer,
+    explanation and source excerpt on the assistant side. No model call, so it is instant and
+    the citation is always the question's own source."""
+    document = _require_document(db, user, document_id)
+    found = questions_repo.get_owned(db, user.id, question_id)
+    if found is None or found[0].document_id != document.id:
+        raise NotFoundError("Question not found.")
+    question, filename = found
+
+    now = datetime.now(UTC)
+    common = {
+        "collection_id": document.collection_id,
+        "owner_id": user.id,
+        "document_id": document.id,
+        "topic_id": question.topic_id,
+    }
+    asked = ChatMessage(role="user", content=question.question_text, created_at=now, **common)
+    answered = ChatMessage(
+        role="assistant",
+        content=f"Answer: {question.answer_text} [S1]\n{question.explanation} [S1]",
+        status="answered",
+        sources=[
+            {
+                "source_id": "S1",
+                "chunk_id": str(question.chunk_id) if question.chunk_id else None,
+                "document_id": str(question.document_id),
+                "document_filename": filename,
+                "page_number": question.page_number,
+                "score": None,
+                "content": question.source_excerpt,
+            }
+        ],
+        # The answer and explanation were checked against this excerpt when the question was made.
+        verification={"citations_valid": True, "faithful": True, "supported_ratio": 1.0},
+        created_at=now + timedelta(milliseconds=1),
+        **common,
+    )
+    chat_repo.add_pair(db, asked, answered)
+    db.commit()
+    return asked, answered

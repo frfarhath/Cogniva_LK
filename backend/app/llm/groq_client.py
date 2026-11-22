@@ -161,6 +161,10 @@ class GroqClient:
             "max_completion_tokens": max_tokens,
         }
 
+        # Reduce reasoning token usage for OpenAI GPT-OSS models.
+        if self._model.startswith("openai/gpt-oss"):
+            payload["reasoning_effort"] = "low"
+
         if json_schema is not None:
             payload["response_format"] = {
                 "type": "json_schema",

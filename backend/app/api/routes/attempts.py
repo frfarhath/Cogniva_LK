@@ -12,6 +12,7 @@ from app.schemas.attempt import (
     AttemptRequest,
     AttemptResponse,
     AttemptSummary,
+    InsightsResponse,
     ProgressResponse,
     TopicProgress,
     accuracy,
@@ -151,3 +152,13 @@ def reset_progress(
 ) -> Response:
     attempts_service.reset_progress(db, user, collection_id)
     return Response(status_code=204)
+
+@router.get(
+    "/documents/{document_id}/insights",
+    response_model=InsightsResponse,
+    summary="Topic coverage and the last 14 days of quiz activity for ONE document",
+)
+def get_document_insights(
+    document_id: uuid.UUID, user: CurrentUser, db: DbSession
+) -> InsightsResponse:
+    return attempts_service.get_document_insights(db, user, document_id)
