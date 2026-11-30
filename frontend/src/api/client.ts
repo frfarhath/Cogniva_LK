@@ -30,6 +30,9 @@ export interface ApiClientConfig {
   fetchImpl?: typeof fetch;
 }
 
+/** Normal reads should answer in well under this. Slow calls (AI, uploads) set their own timeout. */
+const DEFAULT_TIMEOUT_MS = 20_000;
+
 function buildUrl(
   baseUrl: string,
   path: string,
@@ -48,7 +51,7 @@ function buildUrl(
 
 export function createApiClient(config: ApiClientConfig): ApiClient {
   const doFetch = config.fetchImpl ?? ((input, init) => fetch(input, init));
-  const defaultTimeout = config.defaultTimeoutMs ?? 30_000;
+  const defaultTimeout = config.defaultTimeoutMs ?? DEFAULT_TIMEOUT_MS;
 
   async function attempt<T>(
     method: string,
@@ -167,6 +170,18 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
         options.auth !== false
       ) {
         return attempt<T>(method, path, options, true);
+      }
+
+      // A dropped connection on a read is safe to repeat once. A TIMEOUT is not retried: the
+      // server is already busy, and a second identical request only doubles the load and the
+      // wait before the user sees an error. Writes are never retried.
+      if (
+        method === 'GET' &&
+        error instanceof ApiError &&
+        error.code === 'network_error' &&
+        !options.signal?.aborted
+      ) {
+        return attempt<T>(method, path, options, false);
       }
 
       throw error;

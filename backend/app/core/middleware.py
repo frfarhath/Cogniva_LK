@@ -24,6 +24,7 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
         request_id = incoming if _REQUEST_ID_RE.fullmatch(incoming) else uuid.uuid4().hex
         request.state.request_id = request_id
         token = request_id_var.set(request_id)
+        logger.debug("request_started", extra={"method": request.method, "path": request.url.path})
         start = time.perf_counter()
         try:
             response = await call_next(request)

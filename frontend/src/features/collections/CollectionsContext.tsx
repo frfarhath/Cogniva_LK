@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { listCollections } from '../../api/endpoints';
 import type { Collection } from '../../api/types';
 import { useApi } from '../../auth/ApiProvider';
-import { COLLECTION_PAGE_SIZE } from '../../config/limits';
+import { FETCH_ALL_PAGE_SIZE } from '../../config/limits';
 import { useResource, type ResourceState } from '../../hooks/useResource';
 import { fetchAllPages } from '../../lib/fetchAll';
 
@@ -35,11 +35,12 @@ export function CollectionsProvider({ children }: { children: ReactNode }) {
   const [version, setVersion] = useState(0);
   const [createOpen, setCreateOpen] = useState(false);
 
+  // One request of up to 100 collections instead of many sequential pages of 12.
   const load = useCallback(
     (signal: AbortSignal) =>
       fetchAllPages(
-        (offset) => listCollections(api, { limit: COLLECTION_PAGE_SIZE, offset }, signal),
-        COLLECTION_PAGE_SIZE,
+        (offset) => listCollections(api, { limit: FETCH_ALL_PAGE_SIZE, offset }, signal),
+        FETCH_ALL_PAGE_SIZE,
       ),
     [api],
   );

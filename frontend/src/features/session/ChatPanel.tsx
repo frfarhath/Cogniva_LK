@@ -1,4 +1,4 @@
-
+//frontend/src/features/session/ChatPanel.tsx
 import { BookOpen, Send, Trash2 } from 'lucide-react';
 import {
   useCallback,
@@ -69,12 +69,27 @@ export function ChatPanel({
     baseCount: number;
   } | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
 
   const { cooling, start } = useCooldown(COOLDOWN_MS);
   const endRef = useRef<HTMLDivElement>(null);
 
   const count = state.status === 'success' ? state.data.items.length : 0;
   const showPending = pending !== null && count === pending.baseCount;
+
+  // While an edit is regenerated, hide the old question and everything after it right away.
+  const visibleItems = (items: ChatMessage[]) => {
+    if (!editing) return items;
+    const index = items.findIndex((m) => m.id === editing.id);
+    return index < 0 ? items : items.slice(0, index);
+  };
+
+  // The edit is finished (or failed) once the old message is gone from the history or an error shows.
+  useEffect(() => {
+    if (!editing) return;
+    if (error) setEditing(null);
+    else if (state.status === 'success' && !state.data.items.some((m) => m.id === editing.id)) setEditing(null);
+  }, [editing, error, state]);
   const tooLong = input.length > MAX_LEN;
 
   useEffect(() => {
@@ -140,6 +155,8 @@ export function ChatPanel({
   }
 
   function edit(message: ChatMessage, text: string) {
+    if (busy || cooling) return;
+    setEditing({ id: message.id, text });
     void run(() =>
       editChatMessage(api, documentId, message.id, {
         question: text,
@@ -237,7 +254,7 @@ export function ChatPanel({
                 aria-label="Conversation"
                 className="flex flex-col gap-5"
               >
-                {page.items.map((m) => (
+                {visibleItems(page.items).map((m) => (
                   <ChatBubble
                     key={m.id}
                     message={m}
@@ -245,6 +262,10 @@ export function ChatPanel({
                     disabled={busy || cooling}
                   />
                 ))}
+
+                {editing ? (
+                  <ChatBubble message={pendingMessage(editing.text, documentId)} />
+                ) : null}
 
                 {showPending && pending ? (
                   <ChatBubble
@@ -268,6 +289,7 @@ export function ChatPanel({
         collectionId={collectionId}
         documentId={documentId}
         topicId={topicId}
+        topicName={topics.find(([id]) => id === topicId)?.[1]}
         onAsk={askPractice}
         chatLoading={busy || cooling}
       />

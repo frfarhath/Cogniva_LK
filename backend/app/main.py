@@ -1,8 +1,8 @@
-
 # backend/app/main.py
 """FastAPI application factory."""
 
 import logging
+import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from functools import partial
@@ -34,6 +34,10 @@ from app.storage.files import DocumentStorage
 
 logger = logging.getLogger(__name__)
 
+# Every HTTP method the frontend uses. PUT is needed by "edit chat message"; without it the
+# browser's CORS preflight is refused and the request is never sent.
+CORS_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+
 
 def _recover_documents(settings: Settings, session_factory, runner: JobRunner) -> None:
     """Re-queue documents a previous run left unfinished. Never blocks startup."""
@@ -42,9 +46,29 @@ def _recover_documents(settings: Settings, session_factory, runner: JobRunner) -
     try:
         queued = recover_unfinished_documents(session_factory, runner.submit)
         if queued:
-                logger.info("documents_requeued_at_startup", extra={"count": queued})
+            logger.info("documents_requeued_at_startup", extra={"count": queued})
     except Exception:
         logger.warning("startup_recovery_skipped", exc_info=True)
+
+
+def _warm_up_embedder(embedder) -> None:
+    """Load the embedding model in the background so the first chat/search is not slow.
+
+    The first request used to load the model (10-60 s) and hit the browser timeout; a retry then
+    answered at once because the server had finished loading in the meantime.
+    """
+    if embedder is None:
+        return
+
+    def run() -> None:
+        try:
+            _ = embedder.dimension  # loads the model
+            embedder.embed_query("warm up")
+            logger.info("embedder_warmed_up")
+        except Exception:
+            logger.warning("embedder_warm_up_failed", exc_info=True)
+
+    threading.Thread(target=run, name="embedder-warmup", daemon=True).start()
 
 
 @asynccontextmanager
@@ -91,6 +115,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 "effect": "protected endpoints return 503 until Clerk settings are provided"
             },
         )
+    elif settings.clerk_jwt_key is None and not settings.clerk_issuer:
+        logger.warning(
+            "clerk_no_local_key",
+            extra={
+                "effect": (
+                    "every new token is verified with a network call to Clerk; set CLERK_ISSUER "
+                    "(or CLERK_JWT_KEY) to verify locally"
+                )
+            },
+        )
 
     if app.state.embedder is None:
         logger.warning(
@@ -114,6 +148,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         extra={"app_env": settings.app_env, "version": __version__},
     )
 
+    if settings.app_env != "test":
+        threading.Thread(
+            target=app.state.clerk_verifier.prefetch_keys, name="clerk-keys", daemon=True
+        ).start()
+        if settings.embedding_warmup:
+            _warm_up_embedder(app.state.embedder)
     try:
         yield
     finally:
@@ -182,9 +222,10 @@ def create_app(
         CORSMiddleware,
         allow_origins=settings.cors_origins_list,
         allow_credentials=False,  # we use Bearer tokens, not cookies
-        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+        allow_methods=CORS_METHODS,
         allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
         expose_headers=["X-Request-ID"],
+        max_age=3600,  # browsers may cache the preflight for an hour
     )
     app.add_middleware(RequestContextMiddleware)
 

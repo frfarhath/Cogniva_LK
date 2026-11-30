@@ -85,3 +85,45 @@ def is_boilerplate_chunk(content: str) -> bool:
         return True
     rows = sum(1 for entry in parse_toc_lines(lines) if entry.printed_page <= MAX_PRINTED_PAGE)
     return rows >= TOC_ROWS_MIN and rows >= TOC_ROW_FRACTION * len(lines)
+
+
+# ---- Visual material: questions must never depend on a figure or picture --------------------
+
+_VISUAL_PATTERNS = [
+    re.compile(p, re.IGNORECASE)
+    for p in (
+        # Explicit figure references, e.g. Figure 2.1.
+        r"\bfig(?:ure)?s?\.?\s*\d",
+
+        # Direct references to visual material.
+        # "image" is intentionally excluded because it has other meanings in science.
+        r"\b(?:the|this|these|above|following|given|shown|attached|labelled|labeled)\s+"
+        r"(?:figure|diagram|picture|illustration|photograph|photo|graph|chart|table|sketch|map)\b",
+
+        # An image is considered visual when the wording clearly points to a displayed image.
+        r"\b(?:shown|displayed|attached|provided|labelled|labeled)\s+"
+        r"(?:above|below|here|in\s+)?(?:the\s+)?image\b",
+        r"\b(?:look\s+at|refer\s+to|observe)\s+the\s+image\b",
+
+        # Explicit descriptions of visual references.
+        r"\b(?:shown|illustrated|depicted|pictured|drawn)\s+(?:above|below|in|here)\b",
+        r"\b(?:in|from|using)\s+the\s+(?:figure|diagram|picture|image|graph|chart|table)\b",
+
+        # Looking at a specific visual object, not just any sentence containing "look at".
+        r"\b(?:look\s+at|refer\s+to|observe)\s+the\s+"
+        r"(?:figure|diagram|picture|illustration|photograph|photo|graph|chart|table|sketch|map)\b",
+    )
+]
+_POINT_LETTERS = re.compile(r"\b(?:points?|letters?|labels?)\s+[A-Z](?:\s*(?:,|and|&)\s*[A-Z])*\b")
+_FIGURE_REF = re.compile(r"\bfig(?:ure)?s?\.?\s*\d", re.IGNORECASE)
+MAX_FIGURE_REFS_PER_CHUNK = 1
+
+
+def refers_to_visual(text: str) -> bool:
+    """True when text points at a figure, diagram, picture or labelled points ("points D and E")."""
+    return any(p.search(text) for p in _VISUAL_PATTERNS) or bool(_POINT_LETTERS.search(text))
+
+
+def is_figure_heavy_chunk(content: str) -> bool:
+    """A chunk that mostly describes figures is a poor source for questions."""
+    return len(_FIGURE_REF.findall(content)) > MAX_FIGURE_REFS_PER_CHUNK

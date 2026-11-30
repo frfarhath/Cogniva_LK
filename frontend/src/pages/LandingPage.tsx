@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '@clerk/clerk-react';
+import { Logo } from '../components/Logo';
 import { useTheme } from '../theme/ThemeProvider';
 
 const features = [
@@ -56,9 +57,7 @@ const features = [
 function Brand() {
   return (
     <Link to="/" className="flex items-center gap-2.5" aria-label="Cogniva LK home">
-      <span className="w-10 h-10 rounded-xl bg-brand-gradient flex items-center justify-center shadow-glow">
-        <span className="text-white font-display font-bold text-xl">C</span>
-      </span>
+      <Logo />
       <span className="font-display font-bold text-xl tracking-tight text-slate-800 dark:text-slate-100">
         Cogniva <span className="gradient-text">LK</span>
       </span>

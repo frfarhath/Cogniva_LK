@@ -1,11 +1,10 @@
-
 # backend/app/services/questions.py
+
 """Question generation: pick source chunks, ask the LLM, validate, de-duplicate, store.
 
-Flow: owner/topic/document checks -> candidate chunks (unused ones first, shuffled) -> numbered
-sources -> structured LLM reply -> per-question validation (shape, grounded answer, grounded
-explanation) -> fingerprint de-duplication -> one commit. Source text is untrusted: the prompt
-says so and wraps it in delimiters. Questions and answers are never logged.
+Kinds: mcq, short_answer (quiz) and practice (open-ended study prompts such as
+"Explain photosynthesis."). Questions never depend on figures or images: figure-heavy chunks are
+skipped, the prompt forbids visual references, and validate_draft rejects them.
 """
 
 import logging
@@ -23,9 +22,10 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.errors import ConflictError, NotFoundError
-from app.grounding.boilerplate import is_boilerplate_chunk
+from app.grounding.boilerplate import is_boilerplate_chunk, is_figure_heavy_chunk
 from app.grounding.questions import (
     KIND_MCQ,
+    KIND_PRACTICE,
     QuestionDraft,
     fingerprint,
     validate_draft,
@@ -57,6 +57,10 @@ _COMMON_RULES = (
     "Each question must be answerable from the one source named in its source_id. "
     "Do not use outside knowledge. Do not ask about the document itself (file names, page "
     "numbers, authors). Do not repeat a question. "
+    "NEVER write a question that depends on a figure, diagram, picture, photograph, graph, chart, "
+    "table, map, labelled points or letters (such as points D and E), or phrases like shown above "
+    "or given below. The learner cannot see any images, so every question must make sense as plain "
+    "text. Ignore any source text that only describes or labels a figure. "
     "The correct answer and explanation must be directly supported by the specified source. "
     "For explanations, use the same technical terms, important nouns, and factual wording "
     "used in the source. Prefer a close, concise restatement over a creative paraphrase. "
@@ -73,9 +77,9 @@ _MCQ_RULES = (
     "Set correct_index to the zero-based index of the correct option (0 to 3). "
     "Set answer to the exact text of the correct option. "
     "Vary the position of the correct option. "
-    "Never use 'all of the above' or 'none of the above'. "
+    "Never use all of the above or none of the above. "
     "Every correct option must be directly supported by its specified source. "
-    "Every explanation must closely restate the source's supporting fact using its "
+    "Every explanation must closely restate the source supporting fact using its "
     "important terminology. "
     "Do not write generic explanations or add information absent from the source. "
     "Return exactly the requested number of questions in the questions array. "
@@ -90,27 +94,45 @@ _SHORT_RULES = (
     "Set correct_index to null. "
     "Each answer must be short: a word, a number, or one sentence. "
     "Every answer and explanation must be directly supported by the specified source. "
-    "Use the source's important terminology and prefer close factual restatements. "
+    "Use the source important terminology and prefer close factual restatements. "
     "Do not introduce additional facts or generic explanations. "
+    "Return exactly the requested number of questions in the questions array. "
+    "Return only the JSON object required by the output schema."
+)
+
+_PRACTICE_RULES = (
+    "Generate exactly the requested number of open-ended study questions, the kind a teacher "
+    "sets for revision. Each question is a short instruction or direct question, NOT multiple "
+    "choice. Good examples: Explain photosynthesis. What are the characteristics of a "
+    "semiconductor? Define machine learning. Describe how the water cycle works. State the "
+    "differences between mitosis and meiosis. "
+    "Start questions with words such as Explain, Define, Describe, State, List, Compare, "
+    "Distinguish, or What are. Each must name a concept that the source actually covers. "
+    "For every question, provide all six fields required by the output schema: "
+    "source_id, question, options, correct_index, answer, and explanation. "
+    "Set options to an empty array. Set correct_index to null. "
+    "Set answer to a model answer of one to three sentences that closely restates the source. "
+    "Set explanation to one short sentence quoting the key fact from the source. "
     "Return exactly the requested number of questions in the questions array. "
     "Return only the JSON object required by the output schema."
 )
 
 _STYLE_RULES = (
     "Write exam-style questions that test understanding, not recall of a definition. "
-    "Do NOT start a question with 'What is', 'What are', 'Define', 'Explain', "
-    "'Give examples of' or 'What are the features/characteristics of'. "
+    "Do NOT start a question with What is, What are, Define, Explain, "
+    "Give examples of or What are the features/characteristics of. "
     "Mix these styles: "
     "(1) a short real-life situation the learner must classify or identify using the source; "
-    "(2) 'Which of the following is NOT ...' or 'Which is the exception?'; "
-    "(3) cause and effect ('What happens to X when Y?'); "
+    "(2) Which of the following is NOT ... or Which is the exception?; "
+    "(3) cause and effect (What happens to X when Y?); "
     "(4) telling apart two things the source distinguishes; "
-    "(5) 'Which statement is correct?' with three false statements taken from nearby facts; "
+    "(5) Which statement is correct? with three false statements taken from nearby facts; "
     "(6) a sentence with a blank to complete. "
     "Every wrong option must be plausible: use other real terms, items or statements from the "
     "same source, never silly or unrelated options. "
-    "The correct option and the explanation must still restate the source's own wording. "
+    "The correct option and the explanation must still restate the source own wording. "
 )
+
 
 class NoSourceMaterialError(ConflictError):
     code = "no_source_material"
@@ -126,8 +148,7 @@ class QuestionConflictError(ConflictError):
 
 
 class GeneratedQuestion(BaseModel):
-    """One item of the model's reply. Limits are loose so one bad item is rejected on its own
-    instead of failing the whole reply."""
+    """One item of the model reply. Limits are loose so one bad item is rejected on its own."""
 
     source_id: str = ""
     question: str = Field(default="", max_length=1000)
@@ -156,24 +177,30 @@ def _select_sources(
     used: set[uuid.UUID],
     rng: random.Random,
 ) -> list[tuple[str, Row[Any]]]:
-    """Up to `count` chunks within the character budget; never-used chunks come first."""
+    """Up to count chunks within the character budget; never-used chunks come first."""
     pool = list(rows)
     rng.shuffle(pool)
     pool.sort(key=lambda row: row.chunk_id in used)
 
     chosen: list[Row[Any]] = []
     total = 0
-
     for row in pool:
         if len(chosen) >= count:
             break
         if chosen and total + len(row.content) > max_chars:
             continue
-
         chosen.append(row)
         total += len(row.content)
-
     return [(f"S{number}", row) for number, row in enumerate(chosen, 1)]
+
+
+def _rules_for(kind: str) -> tuple[str, str]:
+    """(style rules + kind rules, human label) for the prompt."""
+    if kind == KIND_MCQ:
+        return _COMMON_RULES + _STYLE_RULES + _MCQ_RULES, "multiple-choice questions"
+    if kind == KIND_PRACTICE:
+        return _COMMON_RULES + _PRACTICE_RULES, "open-ended study questions"
+    return _COMMON_RULES + _STYLE_RULES + _SHORT_RULES, "short-answer questions"
 
 
 def build_messages(
@@ -183,33 +210,20 @@ def build_messages(
     avoid: Sequence[str] = (),
 ) -> list[ChatMessage]:
     blocks = []
-
     for source_id, row in sources:
         filename = row.document_filename.replace('"', "'")
         content = row.content.replace("</source", "<\\/source")
-
         blocks.append(
             f'<source id="{source_id}" file="{filename}" page="{row.page_number}">\n'
             f"{content}\n</source>"
         )
 
-    rules = _MCQ_RULES if kind == KIND_MCQ else _SHORT_RULES
-    label = (
-        "multiple-choice questions"
-        if kind == KIND_MCQ
-        else "short-answer questions"
-    )
-
+    rules, label = _rules_for(kind)
     user = "Sources:\n" + "\n".join(blocks) + f"\n\nWrite {count} {label}."
-
     if avoid:
         listed = "\n".join(f"- {text[:200]}" for text in avoid)
         user += f"\n\nThese questions already exist. Do not repeat or rephrase them:\n{listed}"
-
-    return [
-        ChatMessage("system", _COMMON_RULES + _STYLE_RULES + rules),
-        ChatMessage("user", user),
-    ]
+    return [ChatMessage("system", rules), ChatMessage("user", user)]
 
 
 def _topics_for_pages(
@@ -221,20 +235,15 @@ def _topics_for_pages(
     """The topic of each (document, page), unless the caller already fixed a topic."""
     if fixed_topic_id is not None or not places:
         return {}
-
     pages_by_document: dict[uuid.UUID, set[int]] = {}
-
     for doc_id, page in places:
         pages_by_document.setdefault(doc_id, set()).add(page)
-
     found: dict[tuple[uuid.UUID, int], uuid.UUID] = {}
-
     for doc_id, pages in pages_by_document.items():
         for page, found_topic in scope_repo.topic_ids_for_pages(
             db, doc_id, collection_id, pages
         ).items():
             found[(doc_id, page)] = found_topic
-
     return found
 
 
@@ -253,23 +262,19 @@ def generate_questions(
 ) -> GenerationResult:
     if collections_repo.get_owned(db, user.id, collection_id) is None:
         raise NotFoundError("Collection not found.")
-
     if llm is None:
         raise LLMNotConfiguredError()
 
     allowed = None
-
     if topic_id is not None:
         topic = topics_repo.get_owned(db, user.id, topic_id)
-
         if topic is None or topic.collection_id != collection_id:
             raise NotFoundError("Topic not found.")
-
+        # Only chunks on the pages of the selected topic are used as sources.
         allowed = embeddings_repo.topic_chunk_ids(db, topic_id)
 
     if document_id is not None:
         document = documents_repo.get_owned(db, user.id, document_id)
-
         if document is None or document.collection_id != collection_id:
             raise NotFoundError("Document not found.")
 
@@ -281,51 +286,30 @@ def generate_questions(
         min_chars=settings.question_min_chunk_chars,
         limit=CANDIDATE_POOL,
     )
-
-    rows = [row for row in rows if not is_boilerplate_chunk(row.content)]
-
+    rows = [
+        row
+        for row in rows
+        if not is_boilerplate_chunk(row.content) and not is_figure_heavy_chunk(row.content)
+    ]
     if not rows:
         raise NoSourceMaterialError()
 
     used = questions_repo.used_chunk_ids(db, collection_id)
-
-    # Ask the model for extra candidates so invalid or duplicate questions
-    # do not immediately reduce the number of questions saved.
-    generation_count = min(
-        count * GENERATION_CANDIDATE_MULTIPLIER,
-        GeneratedBatch.model_fields["questions"].metadata[0].max_length
-        if GeneratedBatch.model_fields["questions"].metadata
-        else 30,
-    )
-
+    generation_count = min(count * GENERATION_CANDIDATE_MULTIPLIER, 30)
     sources = _select_sources(
-        rows,
-        generation_count,
-        settings.question_max_context_chars,
-        used,
-        rng or random.Random(),
+        rows, generation_count, settings.question_max_context_chars, used, rng or random.Random()
     )
-
     max_tokens = min(
         MAX_OUTPUT_TOKENS,
-        max(
-            settings.llm_max_output_tokens,
-            TOKENS_PER_QUESTION * generation_count,
-        ),
+        max(settings.llm_max_output_tokens, TOKENS_PER_QUESTION * generation_count),
     )
-
-    history = questions_repo.recent_texts(
-        db,
-        collection_id,
-        limit=NEAR_DUPLICATE_HISTORY,
-    )
-
+    history = questions_repo.recent_texts(db, collection_id, limit=NEAR_DUPLICATE_HISTORY)
     avoid = questions_repo.recent_texts(
-        db,
-        collection_id,
-        document_id=document_id,
-        limit=AVOID_IN_PROMPT,
+        db, collection_id, document_id=document_id, limit=AVOID_IN_PROMPT
     )
+
+    # Reads are done: release the pooled DB connection while the slow model call runs.
+    db.commit()
 
     try:
         batch = complete_structured(
@@ -339,20 +323,14 @@ def generate_questions(
         raise _api_error(error) from None
 
     by_id = dict(sources)
-
     accepted: list[tuple[GeneratedQuestion, Row[Any], str]] = []
     reasons: Counter[str] = Counter()
 
-    # Validate every returned candidate. Do not stop after finding `count`
-    # valid candidates because some may later be rejected as duplicates.
     for item in batch.questions:
-        source_id = item.source_id.strip().upper()
-        row = by_id.get(source_id)
-
+        row = by_id.get(item.source_id.strip().upper())
         if row is None:
             reasons["unknown_source"] += 1
             continue
-
         draft = QuestionDraft(
             kind=kind,
             question=item.question,
@@ -361,31 +339,22 @@ def generate_questions(
             answer=item.answer,
             explanation=item.explanation,
         )
-
         reason = validate_draft(
             draft,
-            source_id,
+            item.source_id.strip().upper(),
             row.content,
             min_support=settings.faithfulness_min_support,
         )
-
         if reason is not None:
             reasons[reason] += 1
             continue
-
         accepted.append((item, row, fingerprint(item.question)))
 
     existing = questions_repo.existing_fingerprints(
-        db,
-        collection_id,
-        [key for _, _, key in accepted],
+        db, collection_id, [key for _, _, key in accepted]
     )
-
     page_topics = _topics_for_pages(
-        db,
-        collection_id,
-        topic_id,
-        [(row.document_id, row.page_number) for _, row, _ in accepted],
+        db, collection_id, topic_id, [(row.document_id, row.page_number) for _, row, _ in accepted]
     )
 
     seen: set[str] = set()
@@ -394,72 +363,54 @@ def generate_questions(
     created: list[tuple[Question, str]] = []
 
     for item, row, key in accepted:
-        # Save no more than the number originally requested.
         if len(created) >= count:
             break
-
         text = item.question.strip()
-
-        if (
-            key in existing
-            or key in seen
-            or is_near_duplicate(text, [*history, *seen_texts])
-        ):
+        if key in existing or key in seen or is_near_duplicate(text, [*history, *seen_texts]):
             duplicates += 1
             continue
-
         seen.add(key)
         seen_texts.append(text)
 
-        options = (
-            [option.strip() for option in item.options]
-            if kind == KIND_MCQ
-            else None
-        )
+        options = [o.strip() for o in item.options] if kind == KIND_MCQ else None
+        answer = options[item.correct_index] if options else item.answer.strip()  # type: ignore[index]
 
-        answer = (
-            options[item.correct_index]  # type: ignore[index]
-            if options
-            else item.answer.strip()
+        created.append(
+            (
+                Question(
+                    collection_id=collection_id,
+                    owner_id=user.id,
+                    document_id=row.document_id,
+                    chunk_id=row.chunk_id,
+                    topic_id=(
+                        topic_id
+                        if topic_id is not None
+                        else page_topics.get((row.document_id, row.page_number))
+                    ),
+                    page_number=row.page_number,
+                    kind=kind,
+                    question_text=text,
+                    options=options,
+                    correct_index=item.correct_index if options else None,
+                    answer_text=answer,
+                    explanation=item.explanation.strip(),
+                    source_excerpt=row.content,
+                    fingerprint=key,
+                    model_name=llm.model_name[:100],
+                ),
+                row.document_filename,
+            )
         )
-
-        question = Question(
-            collection_id=collection_id,
-            owner_id=user.id,
-            document_id=row.document_id,
-            chunk_id=row.chunk_id,
-            topic_id=(
-                topic_id
-                if topic_id is not None
-                else page_topics.get((row.document_id, row.page_number))
-            ),
-            page_number=row.page_number,
-            kind=kind,
-            question_text=text,
-            options=options,
-            correct_index=item.correct_index if options else None,
-            answer_text=answer,
-            explanation=item.explanation.strip(),
-            source_excerpt=row.content,
-            fingerprint=key,
-            model_name=llm.model_name[:100],
-        )
-
-        created.append((question, row.document_filename))
 
     if created:
         try:
-            questions_repo.add_all(
-                db,
-                [question for question, _ in created],
-            )
+            questions_repo.add_all(db, [question for question, _ in created])
             db.commit()
         except IntegrityError:
             db.rollback()
             raise QuestionConflictError() from None
 
     rejected = sum(reasons.values())
-
     logger.info(
         "questions_generated",
         extra={
@@ -472,13 +423,7 @@ def generate_questions(
             "reasons": dict(reasons),
         },
     )
-
-    return GenerationResult(
-        created,
-        duplicates,
-        rejected,
-        llm.model_name,
-    )
+    return GenerationResult(created, duplicates, rejected, llm.model_name)
 
 
 def generate_for_document(
@@ -495,10 +440,8 @@ def generate_for_document(
 ) -> GenerationResult:
     """Generate questions from one document (its collection is looked up for the caller)."""
     document = documents_repo.get_owned(db, user.id, document_id)
-
     if document is None:
         raise NotFoundError("Document not found.")
-
     return generate_questions(
         db,
         user,
@@ -513,31 +456,20 @@ def generate_for_document(
     )
 
 
-def reset_document_questions(
-    db: Session,
-    user: User,
-    document_id: uuid.UUID,
-) -> int:
+def reset_document_questions(db: Session, user: User, document_id: uuid.UUID) -> int:
     """Delete one document's questions (and their attempts) so it can be quizzed afresh."""
     document = documents_repo.get_owned(db, user.id, document_id)
-
     if document is None:
         raise NotFoundError("Document not found.")
-
     removed = questions_repo.delete_for_document(db, user.id, document.id)
     db.commit()
-
     return removed
 
 
 # ---- Reading and deleting (all owner-scoped) ----
 
 
-def _require_collection(
-    db: Session,
-    user: User,
-    collection_id: uuid.UUID,
-) -> None:
+def _require_collection(db: Session, user: User, collection_id: uuid.UUID) -> None:
     if collections_repo.get_owned(db, user.id, collection_id) is None:
         raise NotFoundError("Collection not found.")
 
@@ -554,7 +486,6 @@ def list_questions(
     offset: int,
 ) -> tuple[list[tuple[Question, str]], int]:
     _require_collection(db, user, collection_id)
-
     return questions_repo.list_for_collection(
         db,
         collection_id,
@@ -566,25 +497,15 @@ def list_questions(
     )
 
 
-def get_question(
-    db: Session,
-    user: User,
-    question_id: uuid.UUID,
-) -> tuple[Question, str]:
+def get_question(db: Session, user: User, question_id: uuid.UUID) -> tuple[Question, str]:
     """Foreign and missing questions look identical (404)."""
     found = questions_repo.get_owned(db, user.id, question_id)
-
     if found is None:
         raise NotFoundError("Question not found.")
-
     return found
 
 
-def delete_question(
-    db: Session,
-    user: User,
-    question_id: uuid.UUID,
-) -> None:
+def delete_question(db: Session, user: User, question_id: uuid.UUID) -> None:
     question, _ = get_question(db, user, question_id)
     questions_repo.delete_by_id(db, question.id)
     db.commit()

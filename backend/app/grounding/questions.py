@@ -1,22 +1,22 @@
 # backend/app/grounding/questions.py
-"""Checks for generated practice questions: shape, grounding of the answer, and duplicates."""
+"""Checks for generated questions: shape, grounding of the answer, no visuals, and duplicates."""
 
 import hashlib
 from dataclasses import dataclass
 
-from app.grounding.boilerplate import is_metadata_question
+from app.grounding.boilerplate import is_metadata_question, refers_to_visual
 from app.grounding.faithfulness import check_faithfulness
 from app.grounding.text import Sentence, split_sentences, word_tokens
 
 KIND_MCQ = "mcq"
 KIND_SHORT_ANSWER = "short_answer"
+KIND_PRACTICE = "practice"  # open-ended study prompt: "Explain photosynthesis."
 OPTION_COUNT = 4
 MIN_QUESTION_CHARS = 10
 MAX_QUESTION_CHARS = 500
 MAX_OPTION_CHARS = 200
 MAX_ANSWER_CHARS = 600
 
-# Options whose meaning depends on their position are not allowed (we shuffle nothing).
 _POSITIONAL = frozenset(
     {
         "all of the above",
@@ -40,15 +40,13 @@ class QuestionDraft:
 
 
 def fingerprint(question: str) -> str:
-    """A stable key for duplicate detection: ignores case, punctuation and spacing."""
     normalized = " ".join(word_tokens(question))
     return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
 
 
 def _grounded(text: str, source_id: str, source_text: str, min_support: float) -> bool:
     sentences = [Sentence(part.text, (source_id,)) for part in split_sentences(text)]
-    report = check_faithfulness(sentences, {source_id: source_text}, min_support=min_support)
-    return report.ok
+    return check_faithfulness(sentences, {source_id: source_text}, min_support=min_support).ok
 
 
 def validate_draft(
@@ -62,6 +60,9 @@ def validate_draft(
         return "bad_question"
     if is_metadata_question(question):
         return "metadata_question"
+    # No images are stored, so a question must never depend on a figure or picture.
+    if refers_to_visual(question) or refers_to_visual(draft.explanation):
+        return "visual_question"
     if not draft.explanation.strip():
         return "missing_explanation"
 
@@ -71,6 +72,8 @@ def validate_draft(
             return "bad_options"
         if any(not option or len(option) > MAX_OPTION_CHARS for option in options):
             return "bad_options"
+        if any(refers_to_visual(option) for option in options):
+            return "visual_question"
         keys = {" ".join(word_tokens(option)) for option in options}
         if len(keys) != OPTION_COUNT or "" in keys:
             return "duplicate_options"
@@ -82,10 +85,12 @@ def validate_draft(
         if not 0 <= index < OPTION_COUNT:
             return "bad_correct_index"
         correct = options[index]
-    elif draft.kind == KIND_SHORT_ANSWER:
+    elif draft.kind in (KIND_SHORT_ANSWER, KIND_PRACTICE):
         correct = draft.answer.strip()
         if not correct or len(correct) > MAX_ANSWER_CHARS:
             return "bad_answer"
+        if refers_to_visual(correct):
+            return "visual_question"
     else:
         return "bad_kind"
 

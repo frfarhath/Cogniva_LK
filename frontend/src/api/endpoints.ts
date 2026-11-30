@@ -12,6 +12,7 @@ import type {
   DocumentSummary,
   DocumentTopic,
   GenerateResponse,
+  InsightsResponse,
   MeResponse,
   Page,
   ProgressResponse,
@@ -23,6 +24,9 @@ import type {
 } from './types';
 
 export const API_PREFIX = '/api/v1';
+
+/** AI calls (answers, question generation) can legitimately take a minute or two. */
+const LLM_TIMEOUT_MS = 150_000;
 
 const id = encodeURIComponent;
 
@@ -245,7 +249,7 @@ export const askDocument = (
 ) =>
   api.post<ChatExchangeResponse>(
     `${API_PREFIX}/documents/${id(documentId)}/chat/ask`,
-    { json: chatRequestBody(input) },
+    { json: chatRequestBody(input), timeoutMs: LLM_TIMEOUT_MS },
   );
 
 export const editChatMessage = (
@@ -256,7 +260,7 @@ export const editChatMessage = (
 ) =>
   api.put<ChatExchangeResponse>(
     `${API_PREFIX}/documents/${id(documentId)}/chat/messages/${id(messageId)}`,
-    { json: chatRequestBody(input) },
+    { json: chatRequestBody(input), timeoutMs: LLM_TIMEOUT_MS },
   );
 
 export const clearChat = (
@@ -290,6 +294,7 @@ export const generateQuestions = (
         ...(input.topicId ? { topic_id: input.topicId } : {}),
         ...(input.documentId ? { document_id: input.documentId } : {}),
       },
+      timeoutMs: LLM_TIMEOUT_MS,
     },
   );
 

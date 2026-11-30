@@ -6,6 +6,8 @@ import type { ChatMessage } from '../../api/types';
 import { parseCitations } from '../../lib/citations';
 import SourcePanel from './SourcePanel';
 
+const MAX_QUESTION_CHARS = 1000;
+
 function AssistantContent({ message }: { message: ChatMessage }) {
   const [open, setOpen] = useState(false);
   const bySource = new Map(message.sources.map((s) => [s.source_id, s]));
@@ -83,14 +85,27 @@ export default function ChatBubble({ message, onEdit, disabled = false }: Props)
   const isUser = message.role === 'user';
   const [editing, setEditing] = useState(false);
   const [editVal, setEditVal] = useState(message.content);
+  const [editError, setEditError] = useState<string | null>(null);
 
   const submit = () => {
     const trimmed = editVal.trim();
-    if (!trimmed || trimmed.length > 1000) return;
-    if (trimmed !== message.content) onEdit?.(message, trimmed);
+    if (!trimmed) {
+      setEditError('Enter a question.');
+      return;
+    }
+    if (trimmed.length > MAX_QUESTION_CHARS) {
+      setEditError(`Use at most ${MAX_QUESTION_CHARS} characters.`);
+      return;
+    }
+    setEditError(null);
+    onEdit?.(message, trimmed); // always re-ask, even if the text is unchanged
     setEditing(false);
   };
-  const cancel = () => { setEditVal(message.content); setEditing(false); };
+  const cancel = () => {
+    setEditVal(message.content);
+    setEditError(null);
+    setEditing(false);
+  };
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); }
     if (e.key === 'Escape') cancel();
@@ -109,18 +124,22 @@ export default function ChatBubble({ message, onEdit, disabled = false }: Props)
             <textarea
               id={`edit-${message.id}`}
               value={editVal}
-              onChange={(e) => setEditVal(e.target.value)}
+              onChange={(e) => { setEditVal(e.target.value); setEditError(null); }}
               onKeyDown={onKey}
               rows={3}
               autoFocus
-              className="w-full px-4 py-3 rounded-2xl border-2 border-brand-500 bg-white dark:bg-slate-800 text-sm font-body text-slate-800 dark:text-slate-100 outline-none resize-none"
+              aria-invalid={editError ? true : undefined}
+              aria-describedby={`edit-${message.id}-hint`}
+              className={`w-full px-4 py-3 rounded-2xl border-2 bg-white dark:bg-slate-800 text-sm font-body text-slate-800 dark:text-slate-100 outline-none resize-none ${editError ? 'border-red-400' : 'border-brand-500'}`}
             />
-            <p className="text-xs text-slate-400 mt-1">This question and every message after it will be replaced.</p>
+            <p id={`edit-${message.id}-hint`} className={`text-xs mt-1 ${editError ? 'text-red-400' : 'text-slate-400'}`} role={editError ? 'alert' : undefined}>
+              {editError ?? 'This question and every message after it will be replaced.'}
+            </p>
             <div className="flex gap-2 mt-2 justify-end">
               <button type="button" onClick={cancel} className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors font-display font-semibold">
                 <X size={12} aria-hidden="true" /> Cancel
               </button>
-              <button type="button" onClick={submit} disabled={!editVal.trim() || editVal.length > 1000} className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs bg-brand-gradient text-white shadow-glow disabled:opacity-50 font-display font-semibold">
+              <button type="button" onClick={submit} disabled={!editVal.trim()} className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs bg-brand-gradient text-white shadow-glow disabled:opacity-50 font-display font-semibold">
                 <Check size={12} aria-hidden="true" /> Save and re-ask
               </button>
             </div>
@@ -131,11 +150,12 @@ export default function ChatBubble({ message, onEdit, disabled = false }: Props)
               <button
                 type="button"
                 disabled={disabled}
-                onClick={() => { setEditVal(message.content); setEditing(true); }}
+                onClick={() => { setEditVal(message.content); setEditError(null); setEditing(true); }}
                 aria-label={`Edit question: ${message.content.slice(0, 40)}`}
-                className="absolute -top-2 -left-2 w-6 h-6 rounded-lg bg-white dark:bg-slate-700 shadow-md flex items-center justify-center text-slate-400 hover:text-brand-500 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all z-10 disabled:hidden"
+                title="Edit question"
+                className="absolute -top-2 -left-2 w-7 h-7 rounded-lg bg-white dark:bg-slate-700 shadow-md flex items-center justify-center text-slate-500 dark:text-slate-300 hover:text-brand-500 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 transition-all z-10 disabled:hidden"
               >
-                <Pencil size={10} aria-hidden="true" />
+                <Pencil size={12} aria-hidden="true" />
               </button>
             ) : null}
             {isUser ? <p className="text-sm font-body leading-relaxed whitespace-pre-wrap break-words">{message.content}</p> : <AssistantContent message={message} />}

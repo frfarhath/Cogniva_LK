@@ -90,6 +90,7 @@ class Settings(BaseSettings):
     # E5-family models need "query: " / "passage: ". Not stripped: the trailing space matters.
     embedding_query_prefix: str = ""
     embedding_passage_prefix: str = ""
+    embedding_warmup: bool = True
 
    # Grounding and answers (Phase 6)
     evidence_min_score: float = Field(default=0.30, ge=-1.0, le=1.0)

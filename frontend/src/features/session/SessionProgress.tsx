@@ -1,10 +1,11 @@
 // frontend/src/features/session/SessionProgress.tsx
 import { BrainCircuit, CheckCircle2, FileText, Flame, HelpCircle, Layers, ListChecks, MessageSquare, PenLine, Target, TrendingUp } from 'lucide-react';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { getDocumentInsights, getDocumentProgress, getDocumentStats } from '../../api/endpoints';
 import { useApi } from '../../auth/ApiProvider';
 import { ResourceBody } from '../../components/ResourceBody';
 import { Notice } from '../../components/ui/Notice';
+import { SearchField } from '../../components/ui/SearchField';
 import { StatCard } from '../../components/ui/StatCard';
 import { useResource } from '../../hooks/useResource';
 import { formatPercent } from '../../lib/numbers';
@@ -21,6 +22,7 @@ export function SessionProgress({ documentId, refreshKey }: { documentId: string
   const stats = useResource(loadStats, { refreshKey });
   const progress = useResource(loadProgress, { refreshKey });
   const insights = useResource(loadInsights, { refreshKey });
+  const [topicQuery, setTopicQuery] = useState('');
 
   return (
     <div className="flex flex-col gap-8">
@@ -91,7 +93,13 @@ export function SessionProgress({ documentId, refreshKey }: { documentId: string
                   </div>
                 ) : null}
                 {review.length > 0 ? <Notice kind="warning">Focus next on: {review.map((t) => t.topic_name).join(', ')}.</Notice> : null}
-                <TopicPerformance topics={i.topics} />
+                {i.topics.length > 0 ? (
+                  <SearchField label="Search topics" placeholder="Search topics…" value={topicQuery} onChange={setTopicQuery} />
+                ) : null}
+                <TopicPerformance
+                  topics={i.topics.filter((t) => t.topic_name.toLowerCase().includes(topicQuery.trim().toLowerCase()))}
+                  emptyMessage={topicQuery.trim() ? `No topics match “${topicQuery.trim()}”.` : undefined}
+                />
               </div>
             );
           }}

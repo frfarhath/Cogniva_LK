@@ -173,7 +173,7 @@ export interface RefreshResponse {
 
 // ---- Practice Questions ----
 
-export type QuestionKind = 'mcq' | 'short_answer';
+export type QuestionKind = 'mcq' | 'short_answer' | 'practice';
 
 export interface QuestionOrigin {
   document_id: string;

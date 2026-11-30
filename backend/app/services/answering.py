@@ -8,6 +8,9 @@ sources -> structured reply -> citation and faithfulness checks. Statuses:
   insufficient_evidence  weak retrieval, or the model itself said the sources do not answer it
 Sources are untrusted text: the prompt says so and wraps them in delimiters. Question and answer
 text are never logged.
+
+The database transaction is ended before the model is called, so a slow LLM request does not
+keep a pooled connection checked out.
 """
 
 import logging
@@ -35,6 +38,7 @@ from app.llm.base import (
 from app.llm.structured import complete_structured
 from app.models import User
 from app.repositories import collections as collections_repo
+from app.repositories import topics as topics_repo
 from app.retrieval.faiss_store import CollectionIndexStore
 from app.services import retrieval as retrieval_service
 from app.services.retrieval import SearchResult
@@ -100,6 +104,18 @@ class AnswerResult:
     faithfulness: FaithfulnessReport | None = None
 
 
+def _insufficient_message(db: Session, user: User, topic_id: uuid.UUID | None) -> str:
+    """With a focus topic selected, tell the user to recheck the focus rather than blaming the files."""
+    if topic_id is not None:
+        topic = topics_repo.get_owned(db, user.id, topic_id)
+        if topic is not None:
+            return (
+                f"Your question was not answerable within the focus topic \u201c{topic.name}\u201d. "
+                "Please check the focus topic (or switch to All Knowledge) and try again."
+            )
+    return INSUFFICIENT_MESSAGE
+
+
 def _api_error(error: LLMError) -> AppError:
     if isinstance(error, LLMTimeoutError):
         return LLMTimeoutAPIError()
@@ -109,8 +125,8 @@ def _api_error(error: LLMError) -> AppError:
 
 
 def _numbered_sources(
-        results: list[SearchResult], 
-        max_chars: int) -> list[tuple[str, SearchResult]]:
+    results: list[SearchResult], max_chars: int
+) -> list[tuple[str, SearchResult]]:
     chosen: list[SearchResult] = []
     used = 0
     for result in results:
@@ -176,10 +192,18 @@ def answer_question(
     )
     if not evidence.sufficient:
         logger.info("answer_insufficient_evidence", extra={"reason": evidence.reason})
-        return AnswerResult("insufficient_evidence", None, INSUFFICIENT_MESSAGE, None, [], evidence)
+        return AnswerResult(
+            "insufficient_evidence", None, _insufficient_message(db, user, topic_id), None, [],
+            evidence,
+        )
 
     usable = [r for r in results if r.score >= settings.evidence_min_score]
     sources = _numbered_sources(usable, settings.answer_max_context_chars)
+
+    # All reads are done. End the transaction so the pooled connection is free while the
+    # (slow) model call runs. Objects stay usable because sessions use expire_on_commit=False.
+    db.commit()
+
     try:
         reply = complete_structured(
             llm,
@@ -193,7 +217,8 @@ def answer_question(
 
     if reply.insufficient_evidence or not reply.answer.strip():
         return AnswerResult(
-            "insufficient_evidence", None, INSUFFICIENT_MESSAGE, llm.model_name, [], evidence
+            "insufficient_evidence", None, _insufficient_message(db, user, topic_id),
+            llm.model_name, [], evidence,
         )
 
     sentences = split_sentences(reply.answer)

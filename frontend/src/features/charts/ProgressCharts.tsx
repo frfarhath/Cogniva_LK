@@ -65,9 +65,9 @@ export function ActivityChart({ daily }: { daily: DailyProgress[] }) {
   );
 }
 
-export function TopicPerformance({ topics }: { topics: TopicCoverage[] }) {
+export function TopicPerformance({ topics, emptyMessage }: { topics: TopicCoverage[]; emptyMessage?: string }) {
   if (topics.length === 0) {
-    return <p className="text-sm text-slate-400">No topics were detected in this PDF, so progress is tracked for the whole document.</p>;
+    return <p className="text-sm text-slate-400">{emptyMessage ?? 'No topics were detected in this PDF, so progress is tracked for the whole document.'}</p>;
   }
   return (
     <ul className="flex flex-col gap-3" aria-label="Topic performance">

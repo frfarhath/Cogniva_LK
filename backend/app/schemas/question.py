@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.models import Question
 
-QuestionKind = Literal["mcq", "short_answer"]
+QuestionKind = Literal["mcq", "short_answer", "practice"]
 
 
 class GenerateQuestionsRequest(BaseModel):
