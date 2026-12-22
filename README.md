@@ -1,242 +1,261 @@
-# Cogniva LK
+# Cogniva LK — AI-Powered Document-Grounded Learning Platform
 
-**A topic-aware, document-grounded AI study platform for Sri Lankan learners.**
-Upload your PDFs (for example the official textbooks from the Educational Publications Department), chat with them, practise with AI-generated quizzes, and track progress topic by topic. Every answer is cited to a page and checked against the source text.
+**Cogniva LK** is an AI-powered learning platform that helps Sri Lankan students study from their own educational materials. It combines hybrid Retrieval-Augmented Generation (RAG), source-grounded answer generation, AI-powered quizzes and topic-level learning analytics.
 
-> Screenshots: add images to `docs/` and link them here (landing page, chat with citations, quiz, progress dashboard).
+Students can upload educational PDFs, ask questions about their learning materials, receive answers with page-level citations, practise through generated questions and track their progress.
 
----
+## Key Features
 
-## Why this exists
+- **PDF Knowledge Base:** Upload and organise educational documents into subject-based collections.
+- **Intelligent Document Processing:** Extract PDF text, split content into chunks, identify document sections, generate embeddings and build topic structures.
+- **Hybrid RAG Retrieval:** Combine dense semantic retrieval using FAISS with lexical retrieval using BM25.
+- **Reciprocal Rank Fusion:** Merge dense and lexical rankings to improve relevant passage retrieval.
+- **Grounded AI Answers:** Generate structured responses using retrieved document evidence and an LLM.
+- **Evidence Validation:** Apply evidence thresholds before generation, citation verification and faithfulness checks.
+- **AI-Powered Practice:** Generate multiple-choice, short-answer and open-ended questions from uploaded learning materials.
+- **Answer Assessment:** Evaluate student responses and provide learning feedback.
+- **Learning Analytics:** Track topic-level accuracy, learning coverage, study activity and progress.
+- **Topic Management:** Automatically identify document topics and support topic renaming and merging.
+- **Secure User Access:** Verify Clerk authentication tokens and enforce user-scoped resource access.
 
-General chatbots answer from memory, do not know your textbook, and cannot tell you *where* an answer came from. Cogniva LK only answers from the documents you upload, shows the exact passage and page, and says so when the documents do not contain the answer.
-
-## Features
-
-- **Collections and documents**: group PDFs by subject or course; upload several at once (validation, duplicate detection by SHA-256).
-- **Background ingestion pipeline**: validate, extract text, chunk, detect sections, embed, index, build topics. Failures keep the extracted text (`partially_failed`) and can be reprocessed.
-- **Automatic topics**: sections come from the PDF outline, then a printed table of contents, then heading fonts. Equal titles across documents merge into one topic; topics can be renamed or merged.
-- **Grounded chat per document**: retrieval, an evidence gate (the model is not called when evidence is weak), numbered sources, citation check and a faithfulness check. Each answer is `answered`, `unverified` or `insufficient_evidence`.
-- **Follow-ups and editing**: short follow-ups ("explain that more simply") use earlier turns; any of your questions can be edited and re-asked.
-- **Quizzes**: multiple choice, short answer and open-ended practice questions. Questions are validated (grounded in the source, no figure references, no "what page is..." questions) and near-duplicates are skipped.
-- **Progress and insights**: accuracy per topic, topic coverage status (not started / needs review / on track / mastered), 14-day activity and streak.
-- **Multilingual-safe text handling**: Sinhala and Tamil joiners (ZWJ/ZWNJ) are preserved in extraction, titles and matching.
-- **Official E-Books page**: links to the Educational Publications Department download portal.
-- **Security and operations**: Clerk session-token verification, owner-scoped data everywhere, upload size limits, per-user rate limits on LLM endpoints, secret redaction in logs, request IDs, health probes.
-
-## Architecture
+## System Architecture
 
 ```mermaid
-flowchart LR
-    U[Student] --> FE[React + TypeScript + Vite]
-    FE -- Bearer session token --> API[FastAPI]
-    FE <-- sign-in --> CLERK[Clerk]
-    API -- verify JWT --> CLERK
+flowchart TD
+    U[Student] --> FE[React + TypeScript Frontend]
+    FE -->|Bearer Token| API[FastAPI Backend]
+    FE <--> CLERK[Clerk Authentication]
     API --> DB[(PostgreSQL)]
-    API --> FS[(PDF storage)]
-    API --> FAISS[(FAISS index per collection)]
-    API --> EMB[Sentence-Transformers embedder]
-    API --> LLM[Groq LLM]
-    API --> WORK[Ingestion worker threads]
-    WORK --> DB
-    WORK --> FS
-    WORK --> FAISS
+    API --> ING[PDF Ingestion Pipeline]
+    ING --> EXT[Text Extraction and Chunking]
+    EXT --> EMB[Sentence Transformers]
+    EMB --> DB
+    DB --> FAISS[FAISS Dense Index]
+    DB --> BM25[BM25 Lexical Index]
+    Q[Student Question] --> RET[Hybrid Retrieval]
+    FAISS --> RET
+    BM25 --> RET
+    RET --> RRF[Reciprocal Rank Fusion]
+    RRF --> EG[Evidence Gate]
+    EG --> LLM[Groq LLM]
+    LLM --> VERIFY[Citation and Faithfulness Checks]
+    VERIFY --> API
+    API --> FE
 ```
 
-PostgreSQL is the source of truth (including the embedding vectors). The FAISS index is derived data and is rebuilt from the database whenever a document changes.
+### Hybrid Retrieval Pipeline
 
-### Ingestion pipeline
+Cogniva combines two complementary retrieval strategies:
 
-```mermaid
-flowchart TD
-    A[Upload PDFs] --> B{Valid PDF, size, not duplicate?}
-    B -- no --> R[Reject with reason]
-    B -- yes --> C[Store file + create document: pending]
-    C --> D[Worker claims document]
-    D --> E[Validate: password, page limit]
-    E --> F[Extract text per page]
-    F --> G[Chunk within page, 1000 chars, 150 overlap]
-    G --> H[Detect sections: outline, TOC, heading fonts]
-    H --> I[Save pages, chunks, sections in one transaction]
-    I --> J[Embed chunks]
-    J --> K[Rebuild collection FAISS index]
-    K --> L[Refresh topics]
-    L --> M{Any later stage failed?}
-    M -- no --> N[ready]
-    M -- yes --> O[partially_failed: text kept, reprocess available]
-    E -- error --> X[failed]
-    F -- error --> X
+1. **Dense retrieval:** Sentence Transformers generate semantic embeddings, and FAISS retrieves semantically similar document chunks.
+2. **Lexical retrieval:** BM25 identifies passages containing relevant terms and keywords.
+3. **Rank fusion:** Reciprocal Rank Fusion combines both ranked result lists.
+4. **Filtering:** Document and topic constraints are applied to retrieval.
+5. **Evidence selection:** Retrieved passages are evaluated before being passed to the answer-generation pipeline.
+
+The database remains the source of truth for document content and embedding data. FAISS indexes are derived structures that can be rebuilt from persisted data. The lexical index is constructed from stored chunk text.
+
+### Grounded Answer Generation
+
+The answering pipeline follows an evidence-first approach:
+
+1. Retrieve relevant passages using hybrid retrieval.
+2. Evaluate whether sufficient evidence exists.
+3. Return an insufficient-evidence response without invoking the LLM when evidence is weak.
+4. Generate a structured response using retrieved passages as context.
+5. Validate citations against the supplied sources.
+6. Check whether answer statements are supported by the retrieved evidence.
+7. Return an answered, unverified or insufficient-evidence result.
+
+This approach is designed to reduce unsupported responses rather than treating every generated answer as reliable.
+
+## Retrieval Evaluation
+
+A Grade 6 textbook retrieval benchmark was developed to evaluate the hybrid retrieval pipeline.
+
+**Benchmark composition**
+
+| Subject | Questions |
+|---|---:|
+| Science | 15 |
+| Geography | 15 |
+| History | 15 |
+| **Total** | **45** |
+
+The benchmark questions were checked against the relevant physical pages of the corresponding source textbooks. Relevant document pages were used as ground-truth labels.
+
+### Reported Results
+
+| Metric | Result |
+|---|---:|
+| MRR | 0.8667 |
+| Hit@1 | 75.56% |
+| Recall@1 | 73.33% |
+| Hit@3 | 97.78% |
+| Recall@3 | 97.78% |
+| NDCG@3 | 0.8940 |
+| Hit@5 | 97.78% |
+| Recall@5 | 97.78% |
+
+**Subject-level results**
+
+| Subject | MRR | Hit@3 | NDCG@3 |
+|---|---:|---:|---:|
+| Science | 0.8667 | 100% | 0.9016 |
+| Geography | 0.9000 | 100% | 0.9262 |
+| History | 0.8333 | 93.33% | 0.8542 |
+
+These results measure retrieval quality against the benchmark's relevant-page labels. They should not be interpreted as end-to-end answer accuracy, citation precision or factual correctness.
+
+Benchmark artifacts are available in `backend/evaluation/`:
+
+- `dataset/benchmark_dataset.json`
+- `dataset/benchmark_dataset.csv`
+- `dataset/benchmark_answer_key.md`
+- `dataset/benchmark_dataset_report.md`
+- `results/grade6_retrieval_results.json`
+- `results/grade6_retrieval_results.csv`
+
+## Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| Backend | Python 3.12, FastAPI, Pydantic |
+| Agent/AI integration | Groq LLM, structured output |
+| Retrieval | FAISS, BM25, Reciprocal Rank Fusion |
+| Embeddings | Sentence Transformers |
+| Database | PostgreSQL 16, SQLAlchemy, Alembic |
+| Document processing | PyMuPDF |
+| Authentication | Clerk |
+| Frontend | React 19, TypeScript, Vite |
+| UI | Tailwind CSS, Framer Motion |
+| Testing | Pytest, Vitest, Testing Library |
+| Code quality | Ruff, ESLint, TypeScript |
+
+## Project Structure
+
+```text
+Cogniva_LK/
+├── backend/
+│   ├── alembic/
+│   ├── app/
+│   │   ├── api/
+│   │   ├── auth/
+│   │   ├── core/
+│   │   ├── db/
+│   │   ├── embeddings/
+│   │   ├── evaluation/
+│   │   ├── grounding/
+│   │   ├── ingestion/
+│   │   ├── llm/
+│   │   ├── models/
+│   │   ├── repositories/
+│   │   ├── retrieval/
+│   │   ├── schemas/
+│   │   ├── services/
+│   │   └── storage/
+│   ├── evaluation/
+│   │   ├── dataset/
+│   │   ├── results/
+│   │   └── run_grade6_benchmark.py
+│   └── tests/
+│
+└── frontend/
+    └── src/
+        ├── api/
+        ├── auth/
+        ├── components/
+        ├── features/
+        ├── hooks/
+        ├── lib/
+        ├── pages/
+        ├── styles/
+        └── theme/
 ```
 
-### Grounded answer flow
-
-```mermaid
-flowchart TD
-    Q[Question] --> S[Embed query, search FAISS within document or topic]
-    S --> G{Enough similarity?}
-    G -- no --> I[insufficient_evidence, LLM not called]
-    G -- yes --> P[Prompt with numbered sources S1, S2, ...]
-    P --> L[LLM returns JSON: answer + insufficient flag]
-    L --> D{Model declined?}
-    D -- yes --> I
-    D -- no --> C[Check citations and quoted text]
-    C --> F[Check wording is supported by cited sources]
-    F --> V{All checks pass?}
-    V -- yes --> A[answered + sources]
-    V -- no --> U[unverified + warning + sources]
-```
-
-### Data model
-
-```mermaid
-erDiagram
-    USERS ||--o{ COLLECTIONS : owns
-    COLLECTIONS ||--o{ DOCUMENTS : contains
-    COLLECTIONS ||--o{ TOPICS : has
-    TOPICS ||--o{ TOPIC_ALIASES : matches
-    DOCUMENTS ||--o{ DOCUMENT_PAGES : has
-    DOCUMENTS ||--o{ DOCUMENT_SECTIONS : has
-    DOCUMENT_PAGES ||--o{ CHUNKS : splits_into
-    CHUNKS ||--|| CHUNK_EMBEDDINGS : has
-    DOCUMENTS ||--o{ QUESTIONS : source_of
-    QUESTIONS ||--o{ ATTEMPTS : answered_by
-    DOCUMENTS ||--o{ CHAT_MESSAGES : conversation
-```
-
-A section belongs to a topic when its normalised title equals one of the topic's aliases. There is no section-to-topic link table, so membership cannot drift out of sync.
-
-## Tech stack
-
-| Layer | Technology |
-| --- | --- |
-| Frontend | React 19, TypeScript, Vite, Tailwind CSS, Framer Motion, React Router, Vitest |
-| Auth | Clerk (session tokens verified on the backend, JWKS cached) |
-| Backend | Python 3.12, FastAPI, Pydantic Settings, SQLAlchemy 2, Alembic |
-| Database | PostgreSQL 16 |
-| PDF | PyMuPDF |
-| Retrieval | sentence-transformers embeddings, FAISS (cosine via normalised inner product) |
-| LLM | Groq (OpenAI-compatible API, strict JSON schema output) |
-| Tests | pytest (fully offline, fake embedder and LLM), Vitest + Testing Library |
-
-## Project structure
-
-```
-backend/
-  alembic/versions/      database migrations
-  app/
-    api/                 routes and dependencies (thin handlers)
-    auth/                Clerk token verification
-    core/                config, errors, logging, middleware, rate limiting
-    db/ models/          SQLAlchemy base and models
-    embeddings/ llm/     provider interfaces and implementations
-    grounding/           evidence, citations, faithfulness, question checks, grading
-    ingestion/           pdf, text, chunking, structure, toc, pipeline, runner
-    repositories/        database queries (owner-scoped)
-    retrieval/           per-collection FAISS store
-    schemas/ services/   API schemas and business rules
-    storage/             safe local file storage
-  tests/
-frontend/
-  src/
-    api/ auth/ components/ features/ hooks/ lib/ pages/ styles/ theme/
-```
-
-## Getting started
+## Getting Started
 
 ### Prerequisites
 
-Python 3.12+, [uv](https://docs.astral.sh/uv/), Node.js 22+, Docker, a Clerk development instance, a Groq API key.
+- Python 3.12+
+- uv
+- Node.js
+- Docker
+- PostgreSQL
+- Clerk development credentials
+- Groq API key
 
-### Backend
+### Backend Setup
 
-```bash
+```powershell
 cd backend
 uv sync
-cp .env.example .env          # Windows PowerShell: Copy-Item .env.example .env
+Copy-Item .env.example .env
 docker compose up -d db
 uv run alembic upgrade head
 uv run uvicorn app.main:app --reload
 ```
 
-- Swagger UI: http://127.0.0.1:8000/docs
-- Health: `/health/live`, `/health/ready`
+Configure the required environment variables in `backend/.env`, including database connection settings, Clerk authentication credentials, embedding model configuration and Groq API credentials.
 
-Key environment variables (see `app/core/config.py` for all of them):
+### Frontend Setup
 
-| Variable | Purpose |
-| --- | --- |
-| `DATABASE_URL` | PostgreSQL URL (required in production) |
-| `CORS_ORIGINS` | Allowed frontend origins, default `http://localhost:3000` |
-| `CLERK_SECRET_KEY` / `CLERK_JWT_KEY` | Clerk verification key |
-| `CLERK_AUTHORIZED_PARTIES` | Allowed `azp` origins |
-| `CLERK_ISSUER` | Your Clerk frontend API URL (enables local signature verification) |
-| `EMBEDDING_MODEL` | e.g. `sentence-transformers/all-MiniLM-L6-v2`; blank turns search off |
-| `LLM_API_KEY`, `LLM_MODEL` | Groq key and model; blank turns answering off |
-| `MAX_UPLOAD_SIZE_MB`, `MAX_PDF_PAGES`, `CHUNK_SIZE` | Ingestion limits |
-| `EVIDENCE_MIN_SCORE`, `FAITHFULNESS_MIN_SUPPORT` | Grounding thresholds |
+```powershell
+cd frontend
+Copy-Item .env.example .env
+npm install
+npm run dev
+```
 
-After editing `.env`, restart uvicorn. The first embedding loads the model (and downloads it once), so the first upload or search after a restart is slower.
+Configure the Clerk publishable key in the frontend environment file. Never expose a Clerk secret key in a frontend environment variable.
+
+## Testing and Quality Checks
+
+### Backend
+
+```powershell
+cd backend
+uv run pytest tests -q
+uv run ruff check app tests evaluation
+```
 
 ### Frontend
 
-```bash
+```powershell
 cd frontend
-cp .env.example .env          # set VITE_CLERK_PUBLISHABLE_KEY (publishable key only)
-npm install
-npm run dev                   # http://localhost:3000
+npm run test
+npm run lint
+npx tsc --noEmit
+npm run build
 ```
 
-The dev server is pinned to port 3000 because the backend CORS list and Clerk authorised parties default to it. Never put a secret key (`sk_...`) in a `VITE_` variable.
+The verified project state for this milestone includes:
 
-### Tests and checks
+- 542 passing backend tests.
+- 53 passing frontend tests.
+- Successful backend Ruff checks.
+- Successful frontend ESLint and TypeScript checks.
+- Successful production frontend build.
 
-```bash
-# backend
-cd backend && uv run pytest -q && uv run ruff check app tests
+## Engineering Decisions
 
-# frontend
-cd frontend && npm run typecheck && npm run lint && npm test && npm run build
-```
+- **Hybrid retrieval:** Combines semantic and lexical search to handle both conceptual questions and exact textbook terminology.
+- **Reciprocal Rank Fusion:** Combines rankings without requiring dense and lexical scores to share the same scale.
+- **Evidence-first generation:** Prevents unnecessary LLM calls when retrieval does not provide sufficient evidence.
+- **Source-grounded responses:** Checks citations and answer support against retrieved passages.
+- **Database-backed indexing:** Keeps persisted document and embedding data independent of rebuildable search indexes.
+- **User-scoped access:** Applies ownership checks to protect collections and their associated resources.
+- **Automated evaluation:** Uses labelled textbook-page relevance data to measure retrieval performance.
 
-Backend tests run offline: authentication tests use the real Clerk SDK against locally signed tokens, and API tests use in-memory SQLite with a hashing embedder and a scripted LLM. The authoritative schema is the Alembic migrations on PostgreSQL.
+## Current Limitations and Future Improvements
 
-## API overview
-
-All routes are under `/api/v1` and require a Bearer token.
-
-| Area | Endpoints |
-| --- | --- |
-| Collections | `GET/POST /collections`, `GET/PATCH/DELETE /collections/{id}` |
-| Documents | `POST /collections/{id}/documents`, `GET /documents/{id}/status`, `POST /documents/{id}/reprocess`, `DELETE /documents/{id}` |
-| Topics | `GET /collections/{id}/topics`, `PATCH /topics/{id}`, `POST /topics/{id}/merge`, `GET /documents/{id}/topics` |
-| Search | `POST /collections/{id}/search`, `POST /collections/{id}/reindex` |
-| Chat | `POST /documents/{id}/chat/ask`, `GET .../chat/history`, `PUT .../chat/messages/{mid}`, `DELETE .../chat/messages` |
-| Questions | `POST /documents/{id}/questions/generate`, `GET /questions/{id}/answer` |
-| Attempts and stats | `POST /questions/{id}/attempts`, `GET /documents/{id}/progress`, `/insights`, `/stats` |
-| Evaluation | `POST /collections/{id}/evaluation/retrieval` (hit@k, recall@k, precision@k, nDCG, MRR) |
-
-## Design decisions worth knowing
-
-- **Evidence gate before the LLM**: weak retrieval never reaches the model, which saves cost and prevents invented answers.
-- **Verification is deterministic and cheap**: citation validity plus a lexical faithfulness check. It is a guard, not a proof, and the UI says so.
-- **Database first, index second**: vectors live in PostgreSQL; the FAISS index is swapped atomically and can always be rebuilt.
-- **Jobs are idempotent**: pages, chunks, sections and vectors are replaced in one transaction, so a crash or reprocess never leaves duplicates.
-- **Owner scoping everywhere**: foreign and missing resources both return 404, and composite foreign keys guarantee a child row's owner matches its collection's owner.
-
-## Known limitations
-
-- Scanned (image-only) PDFs are not supported; there is no OCR yet.
-- Background processing, the FAISS lock and startup recovery assume a single server process.
-- Topic detection is heuristic; generic-title filtering and the faithfulness stop-word list are English only. Rename or merge topics to fix odd names.
-- Short-answer grading is word-overlap based, so the expected answer is always shown.
-- The default embedding model is English-centric; use a multilingual model for Sinhala or Tamil documents.
-- PyMuPDF is licensed AGPL-3.0 (or commercially). Check this before distributing a hosted version.
-
-## Roadmap
-
-OCR for scanned books, a multilingual embedding default, a distributed job queue, streaming answers, spaced-repetition review of missed questions, and shareable collections for teachers.
+- OCR support for scanned and image-only PDFs.
+- Improved multilingual embeddings for Sinhala and Tamil learning materials.
+- Expanded retrieval and answer-generation benchmarks.
+- End-to-end answer correctness and citation evaluation.
+- Distributed background processing for larger deployments.
+- Streaming AI responses and more advanced personalised learning recommendations.
 
 ## Acknowledgements
 
-Textbooks are provided by the Educational Publications Department of Sri Lanka. Cogniva LK does not host, modify or redistribute them; all rights belong to their owners. Design and several study features were ported from the earlier StudyMate AI project.
-
+Educational source materials are provided by the Educational Publications Department of Sri Lanka. Cogniva LK does not claim ownership of third-party educational content. All rights remain with their respective owners.
