@@ -1,0 +1,2025 @@
+{
+  "benchmark": "Cogniva Grade 6 Retrieval Benchmark",
+  "collection": "Grade 6 Benchmark",
+  "collection_id": "0c142937-0e14-45c1-8e29-7e44cdaf1fe9",
+  "retrieval_mode": "hybrid (FAISS + BM25 + RRF)",
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "total_cases": 45,
+  "ks": [
+    1,
+    3,
+    5
+  ],
+  "aggregate": {
+    "mrr": 0.8666666666666667,
+    "hit@1": 0.7555555555555555,
+    "recall@1": 0.7333333333333333,
+    "precision@1": 0.7555555555555555,
+    "ndcg@1": 0.7555555555555555,
+    "hit@3": 0.9777777777777777,
+    "recall@3": 0.9777777777777777,
+    "precision@3": 0.34074074074074073,
+    "ndcg@3": 0.8939781849969504,
+    "hit@5": 0.9777777777777777,
+    "recall@5": 0.9777777777777777,
+    "precision@5": 0.24407407407407408,
+    "ndcg@5": 0.8939781849969504
+  },
+  "by_subject": {
+    "Science": {
+      "mrr": 0.8666666666666667,
+      "hit@1": 0.7333333333333333,
+      "recall@1": 0.7,
+      "precision@1": 0.7333333333333333,
+      "ndcg@1": 0.7333333333333333,
+      "hit@3": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3555555555555555,
+      "ndcg@3": 0.9015812676190554,
+      "hit@5": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2544444444444445,
+      "ndcg@5": 0.9015812676190554
+    },
+    "Geography": {
+      "mrr": 0.9,
+      "hit@1": 0.8,
+      "recall@1": 0.8,
+      "precision@1": 0.8,
+      "ndcg@1": 0.8,
+      "hit@3": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 0.9261859507142916,
+      "hit@5": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.22555555555555556,
+      "ndcg@5": 0.9261859507142916
+    },
+    "History": {
+      "mrr": 0.8333333333333334,
+      "hit@1": 0.7333333333333333,
+      "recall@1": 0.7,
+      "precision@1": 0.7333333333333333,
+      "ndcg@1": 0.7333333333333333,
+      "hit@3": 0.9333333333333333,
+      "recall@3": 0.9333333333333333,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 0.854167336657504,
+      "hit@5": 0.9333333333333333,
+      "recall@5": 0.9333333333333333,
+      "precision@5": 0.25222222222222224,
+      "ndcg@5": 0.854167336657504
+    }
+  },
+  "cases": [
+    {
+      "case_id": "SCI-001",
+      "subject": "Science",
+      "document_key": "science",
+      "query": "What does the textbook call organisms that cannot be seen with the naked eye?",
+      "relevant_pages": [
+        19
+      ],
+      "retrieved": [
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 19
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 99
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 33
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 86
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.25,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "SCI-002",
+      "subject": "Science",
+      "document_key": "science",
+      "query": "How do green plants make their own food, and how does the energy in that food reach herbivores?",
+      "relevant_pages": [
+        169
+      ],
+      "retrieved": [
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 169
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 171
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 22
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.3333333333333333,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "SCI-003",
+      "subject": "Science",
+      "document_key": "science",
+      "query": "Which two broad categories does the textbook use to classify the things around us?",
+      "relevant_pages": [
+        38
+      ],
+      "retrieved": [
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 17
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 38
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 33
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 32
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 30
+        }
+      ],
+      "metrics": {
+        "mrr": 0.5,
+        "hit@1": 0.0,
+        "recall@1": 0.0,
+        "precision@1": 0.0,
+        "ndcg@1": 0.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 0.6309297535714575,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.2,
+        "ndcg@5": 0.6309297535714575
+      }
+    },
+    {
+      "case_id": "SCI-004",
+      "subject": "Science",
+      "document_key": "science",
+      "query": "A solid object is moved to a different container. What two properties of solids described in the textbook explain why its form and amount do not change easily?",
+      "relevant_pages": [
+        38
+      ],
+      "retrieved": [
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 43
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 38
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 39
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 42
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 46
+        }
+      ],
+      "metrics": {
+        "mrr": 0.5,
+        "hit@1": 0.0,
+        "recall@1": 0.0,
+        "precision@1": 0.0,
+        "ndcg@1": 0.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 0.6309297535714575,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.2,
+        "ndcg@5": 0.6309297535714575
+      }
+    },
+    {
+      "case_id": "SCI-005",
+      "subject": "Science",
+      "document_key": "science",
+      "query": "What is the difference between malleability and ductility in solid materials?",
+      "relevant_pages": [
+        44
+      ],
+      "retrieved": [
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 44
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 48
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 45
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 47
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 43
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.2,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "SCI-006",
+      "subject": "Science",
+      "document_key": "science",
+      "query": "Which three physical states of water are identified in the textbook, and what examples are given for water in the solid state?",
+      "relevant_pages": [
+        50
+      ],
+      "retrieved": [
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 50
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 61
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 38
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 49
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 51
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.2,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "SCI-007",
+      "subject": "Science",
+      "document_key": "science",
+      "query": "How does the textbook distinguish fresh water, marine water and brackish water by their dissolved-salt content?",
+      "relevant_pages": [
+        54
+      ],
+      "retrieved": [
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 54
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 55
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 61
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.3333333333333333,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "SCI-008",
+      "subject": "Science",
+      "document_key": "science",
+      "query": "Why are coal, petroleum oil and petroleum gases described as fossil fuels, and how long does their formation take?",
+      "relevant_pages": [
+        70
+      ],
+      "retrieved": [
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 70
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 77
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 150
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 78
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 38
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.2,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "SCI-009",
+      "subject": "Science",
+      "document_key": "science",
+      "query": "According to the textbook, what two things are needed to see an object clearly?",
+      "relevant_pages": [
+        82
+      ],
+      "retrieved": [
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 82
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 99
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 87
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 86
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.25,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "SCI-010",
+      "subject": "Science",
+      "document_key": "science",
+      "query": "What physical process produces sound, as demonstrated by the ringing bicycle bell and the beaten drum?",
+      "relevant_pages": [
+        102,
+        103
+      ],
+      "retrieved": [
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 102
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 103
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 105
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 109
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 0.5,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.6666666666666666,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.5,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "SCI-011",
+      "subject": "Science",
+      "document_key": "science",
+      "query": "Where on a magnet is its attractive power strongest, and what are those regions called?",
+      "relevant_pages": [
+        115
+      ],
+      "retrieved": [
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 120
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 115
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 122
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 119
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 114
+        }
+      ],
+      "metrics": {
+        "mrr": 0.5,
+        "hit@1": 0.0,
+        "recall@1": 0.0,
+        "precision@1": 0.0,
+        "ndcg@1": 0.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 0.6309297535714575,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.2,
+        "ndcg@5": 0.6309297535714575
+      }
+    },
+    {
+      "case_id": "SCI-012",
+      "subject": "Science",
+      "document_key": "science",
+      "query": "Name the three commonly used methods of generating electricity listed in the textbook.",
+      "relevant_pages": [
+        125
+      ],
+      "retrieved": [
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 125
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 124
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 127
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 64
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.25,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "SCI-013",
+      "subject": "Science",
+      "document_key": "science",
+      "query": "What happens to a gas when it is heated, according to the bottle-and-coin activity?",
+      "relevant_pages": [
+        155
+      ],
+      "retrieved": [
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 155
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 154
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 41
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 153
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.25,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "SCI-014",
+      "subject": "Science",
+      "document_key": "science",
+      "query": "In a food chain, what is the first link, and why is a green plant called a producer?",
+      "relevant_pages": [
+        169
+      ],
+      "retrieved": [
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 169
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 168
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 172
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 171
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.25,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "SCI-015",
+      "subject": "Science",
+      "document_key": "science",
+      "query": "Which instrument does the textbook identify for measuring the temperature of the atmosphere?",
+      "relevant_pages": [
+        176
+      ],
+      "retrieved": [
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 147
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 176
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 177
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 24
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 182
+        }
+      ],
+      "metrics": {
+        "mrr": 0.5,
+        "hit@1": 0.0,
+        "recall@1": 0.0,
+        "precision@1": 0.0,
+        "ndcg@1": 0.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 0.6309297535714575,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.2,
+        "ndcg@5": 0.6309297535714575
+      }
+    },
+    {
+      "case_id": "GEO-001",
+      "subject": "Geography",
+      "document_key": "geography",
+      "query": "What is the smallest administrative unit in which a school is located?",
+      "relevant_pages": [
+        13
+      ],
+      "retrieved": [
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 13
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 11
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 14
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 16
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.25,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "GEO-002",
+      "subject": "Geography",
+      "document_key": "geography",
+      "query": "In the textbook's school-location diagram, which administrative unit is immediately above the Grama Niladhari Division?",
+      "relevant_pages": [
+        13
+      ],
+      "retrieved": [
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 13
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 14
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 32
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 15
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.25,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "GEO-003",
+      "subject": "Geography",
+      "document_key": "geography",
+      "query": "What does Map 1.2 of Sri Lanka show?",
+      "relevant_pages": [
+        15
+      ],
+      "retrieved": [
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 15
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 73
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 68
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 72
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 70
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.2,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "GEO-004",
+      "subject": "Geography",
+      "document_key": "geography",
+      "query": "What are some weather conditions that may be found in different environments around a school?",
+      "relevant_pages": [
+        22
+      ],
+      "retrieved": [
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 22
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 23
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 24
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 28
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 187
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.2,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "GEO-005",
+      "subject": "Geography",
+      "document_key": "geography",
+      "query": "How is rainfall produced according to the precipitation explanation, and in what unit is it measured?",
+      "relevant_pages": [
+        25
+      ],
+      "retrieved": [
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 25
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 178
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 179
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 180
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 28
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.2,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "GEO-006",
+      "subject": "Geography",
+      "document_key": "geography",
+      "query": "How does the textbook classify the geographical features that make up a school's immediate landscape?",
+      "relevant_pages": [
+        29
+      ],
+      "retrieved": [
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 30
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 29
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 9
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 31
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 32
+        }
+      ],
+      "metrics": {
+        "mrr": 0.5,
+        "hit@1": 0.0,
+        "recall@1": 0.0,
+        "precision@1": 0.0,
+        "ndcg@1": 0.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 0.6309297535714575,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.2,
+        "ndcg@5": 0.6309297535714575
+      }
+    },
+    {
+      "case_id": "GEO-007",
+      "subject": "Geography",
+      "document_key": "geography",
+      "query": "Give two environmental benefits of plants and animals shown in Figure 2.3.",
+      "relevant_pages": [
+        37
+      ],
+      "retrieved": [
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 37
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 50
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 38
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 164
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 17
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.2,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "GEO-008",
+      "subject": "Geography",
+      "document_key": "geography",
+      "query": "How does an earthworm contribute to the environment according to the textbook?",
+      "relevant_pages": [
+        37
+      ],
+      "retrieved": [
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 37
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 31
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 50
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 15
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 148
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.2,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "GEO-009",
+      "subject": "Geography",
+      "document_key": "geography",
+      "query": "Which ethnic groups and religions are mentioned as examples of diversity in a local community?",
+      "relevant_pages": [
+        40
+      ],
+      "retrieved": [
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 41
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 40
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 69
+        }
+      ],
+      "metrics": {
+        "mrr": 0.5,
+        "hit@1": 0.0,
+        "recall@1": 0.0,
+        "precision@1": 0.0,
+        "ndcg@1": 0.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 0.6309297535714575,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.3333333333333333,
+        "ndcg@5": 0.6309297535714575
+      }
+    },
+    {
+      "case_id": "GEO-010",
+      "subject": "Geography",
+      "document_key": "geography",
+      "query": "Match the land settings to the crops or activities described in the textbook: plains, river valleys, hilly areas and places near water bodies.",
+      "relevant_pages": [
+        43
+      ],
+      "retrieved": [
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 43
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 35
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 31
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 42
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.25,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "GEO-011",
+      "subject": "Geography",
+      "document_key": "geography",
+      "query": "What three practical methods does the textbook suggest for reducing soil erosion or improving the soil in a home or school garden?",
+      "relevant_pages": [
+        51
+      ],
+      "retrieved": [
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 51
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 43
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 9
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 26
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 52
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.2,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "GEO-012",
+      "subject": "Geography",
+      "document_key": "geography",
+      "query": "What problems can result from water shortage, and what measures does the textbook recommend to conserve water?",
+      "relevant_pages": [
+        55
+      ],
+      "retrieved": [
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 55
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 54
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 61
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 143
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.25,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "GEO-013",
+      "subject": "Geography",
+      "document_key": "geography",
+      "query": "How does the textbook classify waste materials by origin, and what three actions does it recommend for handling waste?",
+      "relevant_pages": [
+        65
+      ],
+      "retrieved": [
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 65
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 66
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 67
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 59
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.25,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "GEO-014",
+      "subject": "Geography",
+      "document_key": "geography",
+      "query": "Where is Sri Lanka located in relation to India, and what is the name and width of the sea passage separating them?",
+      "relevant_pages": [
+        68
+      ],
+      "retrieved": [
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 68
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 70
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 71
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 73
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 15
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.2,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "GEO-015",
+      "subject": "Geography",
+      "document_key": "geography",
+      "query": "According to Map 4.6, which of the listed islands has the largest land area, and what area is given?",
+      "relevant_pages": [
+        74
+      ],
+      "retrieved": [
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 75
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 74
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 73
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 68
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 69
+        }
+      ],
+      "metrics": {
+        "mrr": 0.5,
+        "hit@1": 0.0,
+        "recall@1": 0.0,
+        "precision@1": 0.0,
+        "ndcg@1": 0.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 0.6309297535714575,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.2,
+        "ndcg@5": 0.6309297535714575
+      }
+    },
+    {
+      "case_id": "HIS-001",
+      "subject": "History",
+      "document_key": "history",
+      "query": "What two main types of sources does the textbook identify for studying history?",
+      "relevant_pages": [
+        10
+      ],
+      "retrieved": [
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 10
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 14
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 9
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 8
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.25,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "HIS-002",
+      "subject": "History",
+      "document_key": "history",
+      "query": "How can studying the successes and failures of people in the past help people in the present?",
+      "relevant_pages": [
+        12
+      ],
+      "retrieved": [
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 9
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 12
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 8
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 10
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 14
+        }
+      ],
+      "metrics": {
+        "mrr": 0.5,
+        "hit@1": 0.0,
+        "recall@1": 0.0,
+        "precision@1": 0.0,
+        "ndcg@1": 0.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 0.6309297535714575,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.2,
+        "ndcg@5": 0.6309297535714575
+      }
+    },
+    {
+      "case_id": "HIS-003",
+      "subject": "History",
+      "document_key": "history",
+      "query": "When did the Saka and Hijri year systems begin, according to the textbook?",
+      "relevant_pages": [
+        13
+      ],
+      "retrieved": [
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 13
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 14
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 12
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 44
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.25,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "HIS-004",
+      "subject": "History",
+      "document_key": "history",
+      "query": "What is the name given to the cloud of dust from which the Earth is commonly believed to have formed?",
+      "relevant_pages": [
+        15
+      ],
+      "retrieved": [
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 15
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 17
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 27
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 29
+        },
+        {
+          "document_id": "fa6f9f3e-a9cc-4fe8-9ca1-aba91dcabbef",
+          "page_number": 25
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.2,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "HIS-005",
+      "subject": "History",
+      "document_key": "history",
+      "query": "How did conditions during the Great Ice Age contribute to the changes associated with early human evolution?",
+      "relevant_pages": [
+        18
+      ],
+      "retrieved": [
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 18
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 24
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 19
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.3333333333333333,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "HIS-006",
+      "subject": "History",
+      "document_key": "history",
+      "query": "What practical benefits did the use of fire provide to early humans, as described in the textbook?",
+      "relevant_pages": [
+        20
+      ],
+      "retrieved": [
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 20
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 19
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 21
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 77
+        },
+        {
+          "document_id": "727fcb60-ee84-4c18-826e-74296ef1cb53",
+          "page_number": 93
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.2,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "HIS-007",
+      "subject": "History",
+      "document_key": "history",
+      "query": "What major change in human settlement followed the development of agriculture, and when does the textbook say villages first formed?",
+      "relevant_pages": [
+        25
+      ],
+      "retrieved": [
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 24
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 25
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 23
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 44
+        }
+      ],
+      "metrics": {
+        "mrr": 0.5,
+        "hit@1": 0.0,
+        "recall@1": 0.0,
+        "precision@1": 0.0,
+        "ndcg@1": 0.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 0.6309297535714575,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.25,
+        "ndcg@5": 0.6309297535714575
+      }
+    },
+    {
+      "case_id": "HIS-008",
+      "subject": "History",
+      "document_key": "history",
+      "query": "What does the word Mesopotamia mean, and between which two rivers was the civilization located?",
+      "relevant_pages": [
+        31
+      ],
+      "retrieved": [
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 31
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 29
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 32
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 36
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 34
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.2,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "HIS-009",
+      "subject": "History",
+      "document_key": "history",
+      "query": "What features of the Indus River Valley cities show that they had organized sanitation and water facilities?",
+      "relevant_pages": [
+        35
+      ],
+      "retrieved": [
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 34
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 29
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 36
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 31
+        }
+      ],
+      "metrics": {
+        "mrr": 0.0,
+        "hit@1": 0.0,
+        "recall@1": 0.0,
+        "precision@1": 0.0,
+        "ndcg@1": 0.0,
+        "hit@3": 0.0,
+        "recall@3": 0.0,
+        "precision@3": 0.0,
+        "ndcg@3": 0.0,
+        "hit@5": 0.0,
+        "recall@5": 0.0,
+        "precision@5": 0.0,
+        "ndcg@5": 0.0
+      }
+    },
+    {
+      "case_id": "HIS-010",
+      "subject": "History",
+      "document_key": "history",
+      "query": "What evidence in the textbook indicates how Stone Age people in Sri Lanka lived and treated their dead?",
+      "relevant_pages": [
+        40,
+        41
+      ],
+      "retrieved": [
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 40
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 44
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 41
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 42
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 39
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 0.5,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.6666666666666666,
+        "ndcg@3": 0.9197207891481876,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.4,
+        "ndcg@5": 0.9197207891481876
+      }
+    },
+    {
+      "case_id": "HIS-011",
+      "subject": "History",
+      "document_key": "history",
+      "query": "Which three groups of people are said to have been living in Sri Lanka when Prince Vijaya arrived?",
+      "relevant_pages": [
+        43
+      ],
+      "retrieved": [
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 43
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 42
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 44
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.3333333333333333,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "HIS-012",
+      "subject": "History",
+      "document_key": "history",
+      "query": "Who brought the sapling of the Sri Maha Bodhi to Sri Lanka during King Devanampiyathissa's rule, and where did she land?",
+      "relevant_pages": [
+        49
+      ],
+      "retrieved": [
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 49
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 50
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 56
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 51
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.25,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "HIS-013",
+      "subject": "History",
+      "document_key": "history",
+      "query": "What were the ten commanders who supported King Dutugemunu in the campaign against King Elara later known as?",
+      "relevant_pages": [
+        53
+      ],
+      "retrieved": [
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 53
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 51
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 52
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.3333333333333333,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "case_id": "HIS-014",
+      "subject": "History",
+      "document_key": "history",
+      "query": "Why did King Valagamba arrange for the Buddhist teachings to be written down?",
+      "relevant_pages": [
+        55
+      ],
+      "retrieved": [
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 54
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 55
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 56
+        }
+      ],
+      "metrics": {
+        "mrr": 0.5,
+        "hit@1": 0.0,
+        "recall@1": 0.0,
+        "precision@1": 0.0,
+        "ndcg@1": 0.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 0.6309297535714575,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.3333333333333333,
+        "ndcg@5": 0.6309297535714575
+      }
+    },
+    {
+      "case_id": "HIS-015",
+      "subject": "History",
+      "document_key": "history",
+      "query": "Which major irrigation works are attributed to King Mahasen, and what is the ancient name of Minneriya tank?",
+      "relevant_pages": [
+        60
+      ],
+      "retrieved": [
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 60
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 62
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 64
+        },
+        {
+          "document_id": "c80342b7-b640-4400-8720-381ac1a1805f",
+          "page_number": 63
+        }
+      ],
+      "metrics": {
+        "mrr": 1.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "precision@1": 1.0,
+        "ndcg@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "precision@3": 0.3333333333333333,
+        "ndcg@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "precision@5": 0.25,
+        "ndcg@5": 1.0
+      }
+    }
+  ]
+}

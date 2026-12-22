@@ -76,20 +76,21 @@ export function ChatPanel({
 
   const count = state.status === 'success' ? state.data.items.length : 0;
   const showPending = pending !== null && count === pending.baseCount;
+  const editingActive =
+    editing !== null &&
+    !(
+      state.status === 'success' &&
+      !state.data.items.some((m) => m.id === editing.id)
+    );
 
   // While an edit is regenerated, hide the old question and everything after it right away.
   const visibleItems = (items: ChatMessage[]) => {
-    if (!editing) return items;
+    if (!editingActive || !editing) return items;
     const index = items.findIndex((m) => m.id === editing.id);
     return index < 0 ? items : items.slice(0, index);
   };
 
-  // The edit is finished (or failed) once the old message is gone from the history or an error shows.
-  useEffect(() => {
-    if (!editing) return;
-    if (error) setEditing(null);
-    else if (state.status === 'success' && !state.data.items.some((m) => m.id === editing.id)) setEditing(null);
-  }, [editing, error, state]);
+
   const tooLong = input.length > MAX_LEN;
 
   useEffect(() => {
@@ -119,6 +120,7 @@ export function ChatPanel({
       refresh();
     } catch (e) {
       setPending(null);
+      setEditing(null);
       setError(describeError(e));
 
       if (
@@ -263,7 +265,7 @@ export function ChatPanel({
                   />
                 ))}
 
-                {editing ? (
+                {editingActive && editing ? (
                   <ChatBubble message={pendingMessage(editing.text, documentId)} />
                 ) : null}
 

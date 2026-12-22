@@ -15,12 +15,12 @@ import { COLLECTION_PAGE_SIZE } from '../../config/limits';
 import { useResource } from '../../hooks/useResource';
 import { asSinglePage, fetchAllPages } from '../../lib/fetchAll';
 import { CollectionForm } from './CollectionForm';
-import { useCollectionsSync } from './CollectionsContext';
+import { useCollections } from './CollectionsContext';
 import './collections.css';
 
 export function CollectionList() {
   const api = useApi();
-  const { bump } = useCollectionsSync();
+  const { bump } = useCollections();
   const [offset, setOffset] = useState(0);
   const [creating, setCreating] = useState(false);
   const [created, setCreated] = useState<string | null>(null);

@@ -1,0 +1,683 @@
+[
+  {
+    "case_id": "SCI-001",
+    "subject": "Science",
+    "document_key": "science",
+    "chapter": "Wonders of the Living World",
+    "query": "What does the textbook call organisms that cannot be seen with the naked eye?",
+    "expected_answer": "They are called micro-organisms.",
+    "relevant": [
+      {
+        "page_number": 19
+      }
+    ],
+    "evidence": "“These organisms that cannot be observed with the naked eye, are called micro-organisms.”",
+    "difficulty": "easy"
+  },
+  {
+    "case_id": "SCI-002",
+    "subject": "Science",
+    "document_key": "science",
+    "chapter": "Wonders of the Living World; Food Related Interactions",
+    "query": "How do green plants make their own food, and how does the energy in that food reach herbivores?",
+    "expected_answer": "Green plants use carbon dioxide from the air, water from the soil and sunlight to produce food by photosynthesis. Herbivores eat parts of green plants, so the energy stored in the plants is transferred to them.",
+    "relevant": [
+      {
+        "page_number": 169
+      }
+    ],
+    "evidence": "“They use carbon dioxide from air, soil water and sun light to produce food. This process is called photosynthesis.” / “The herbivores consume the leaves, tender leaves, flowers, fruits, yams and other parts of green plants. Then, the energy stored in green plants is transferred to herbivores.”",
+    "difficulty": "challenging"
+  },
+  {
+    "case_id": "SCI-003",
+    "subject": "Science",
+    "document_key": "science",
+    "chapter": "Things Around Us",
+    "query": "Which two broad categories does the textbook use to classify the things around us?",
+    "expected_answer": "Matter and energy.",
+    "relevant": [
+      {
+        "page_number": 38
+      }
+    ],
+    "evidence": "“The things around us can be dived into two main categories as matter and energy.”",
+    "difficulty": "easy"
+  },
+  {
+    "case_id": "SCI-004",
+    "subject": "Science",
+    "document_key": "science",
+    "chapter": "Things Around Us",
+    "query": "A solid object is moved to a different container. What two properties of solids described in the textbook explain why its form and amount do not change easily?",
+    "expected_answer": "A solid has a definite shape and a definite volume.",
+    "relevant": [
+      {
+        "page_number": 38
+      }
+    ],
+    "evidence": "“They have a definite shape. Also, there is a definite volume for solids.”",
+    "difficulty": "medium"
+  },
+  {
+    "case_id": "SCI-005",
+    "subject": "Science",
+    "document_key": "science",
+    "chapter": "Things Around Us",
+    "query": "What is the difference between malleability and ductility in solid materials?",
+    "expected_answer": "Malleability is the ability of a metal to be made into a thin sheet without breaking by hammering or rolling. Ductility is the ability of a metal to be drawn into thin wires without breaking.",
+    "relevant": [
+      {
+        "page_number": 44
+      }
+    ],
+    "evidence": "“The ability of a metal to be drawn into thin sheet without breaking by hammering or rolling is know[n] as malleability.” / “The ability of a metal to be drawn into thin wires without breaking, is called ductility.”",
+    "difficulty": "challenging"
+  },
+  {
+    "case_id": "SCI-006",
+    "subject": "Science",
+    "document_key": "science",
+    "chapter": "Water as a Natural Resource",
+    "query": "Which three physical states of water are identified in the textbook, and what examples are given for water in the solid state?",
+    "expected_answer": "Water exists as a solid, liquid and gas. Ice, snow and glaciers are examples of water in the solid state.",
+    "relevant": [
+      {
+        "page_number": 50
+      }
+    ],
+    "evidence": "“Water exists in the states of solid, liquid and gas in the natural environment.” / “Ice, snow, glaziers are some examples for the solid state of water.”",
+    "difficulty": "easy"
+  },
+  {
+    "case_id": "SCI-007",
+    "subject": "Science",
+    "document_key": "science",
+    "chapter": "Water as a Natural Resource",
+    "query": "How does the textbook distinguish fresh water, marine water and brackish water by their dissolved-salt content?",
+    "expected_answer": "Fresh water has a very low amount of dissolved salt; marine water has a very high amount; brackish water has less salt than marine water but more than fresh water.",
+    "relevant": [
+      {
+        "page_number": 54
+      }
+    ],
+    "evidence": "“The amount of salt dissolved in fresh water is very low.” / “The amount of salt dissolved in marine water is very high.” / “The amount of salt dissolved in brackish water is less than marine water but higher than fresh water.”",
+    "difficulty": "medium"
+  },
+  {
+    "case_id": "SCI-008",
+    "subject": "Science",
+    "document_key": "science",
+    "chapter": "Energy in Day to Day Life",
+    "query": "Why are coal, petroleum oil and petroleum gases described as fossil fuels, and how long does their formation take?",
+    "expected_answer": "They are formed from buried plants and animals subjected to high pressure and temperature under the Earth. The process takes millions of years.",
+    "relevant": [
+      {
+        "page_number": 70
+      }
+    ],
+    "evidence": "“These fuels are made from the buried plants and animals. They are produced when this buried matter is subjected to high pressure and temperature. This process takes millions of years.”",
+    "difficulty": "challenging"
+  },
+  {
+    "case_id": "SCI-009",
+    "subject": "Science",
+    "document_key": "science",
+    "chapter": "Light and Vision",
+    "query": "According to the textbook, what two things are needed to see an object clearly?",
+    "expected_answer": "A source of light and the eye.",
+    "relevant": [
+      {
+        "page_number": 82
+      }
+    ],
+    "evidence": "“The main factors which are needed to see are a source of light and the eye.”",
+    "difficulty": "easy"
+  },
+  {
+    "case_id": "SCI-010",
+    "subject": "Science",
+    "document_key": "science",
+    "chapter": "Sound and Hearing",
+    "query": "What physical process produces sound, as demonstrated by the ringing bicycle bell and the beaten drum?",
+    "expected_answer": "Sound is produced by vibration. The ringing bell vibrates, and the drum skin vibrates when the drum is beaten.",
+    "relevant": [
+      {
+        "page_number": 102
+      },
+      {
+        "page_number": 103
+      }
+    ],
+    "evidence": "“You may feel a vibration when the bell rings.” / “the hide of the drum is vibrated when it is beaten. This movement is called a vibration.”",
+    "difficulty": "medium"
+  },
+  {
+    "case_id": "SCI-011",
+    "subject": "Science",
+    "document_key": "science",
+    "chapter": "Magnets",
+    "query": "Where on a magnet is its attractive power strongest, and what are those regions called?",
+    "expected_answer": "The attractive power is greater at the two ends of a magnet. These ends are called the magnetic poles.",
+    "relevant": [
+      {
+        "page_number": 115
+      }
+    ],
+    "evidence": "“there are more file clips near the two ends of the magnet.” / “The two ends where the power of attraction is more are called the magnetic poles.”",
+    "difficulty": "easy"
+  },
+  {
+    "case_id": "SCI-012",
+    "subject": "Science",
+    "document_key": "science",
+    "chapter": "Electricity for a Comfortable Life",
+    "query": "Name the three commonly used methods of generating electricity listed in the textbook.",
+    "expected_answer": "Dynamo, solar cells and dry cells.",
+    "relevant": [
+      {
+        "page_number": 125
+      }
+    ],
+    "evidence": "“Dynamo, solar cells and dry cells are commonly used methods of generating electricity.”",
+    "difficulty": "medium"
+  },
+  {
+    "case_id": "SCI-013",
+    "subject": "Science",
+    "document_key": "science",
+    "chapter": "Heat and Its Effects",
+    "query": "What happens to a gas when it is heated, according to the bottle-and-coin activity?",
+    "expected_answer": "The gas expands when heated; this expansion can move the coin placed over the bottle mouth.",
+    "relevant": [
+      {
+        "page_number": 155
+      }
+    ],
+    "evidence": "“You will observe that the coin moves due to the expansion of gas.”",
+    "difficulty": "challenging"
+  },
+  {
+    "case_id": "SCI-014",
+    "subject": "Science",
+    "document_key": "science",
+    "chapter": "Food Related Interactions",
+    "query": "In a food chain, what is the first link, and why is a green plant called a producer?",
+    "expected_answer": "The first link is a green plant. It is called a producer because it makes its own food using water, carbon dioxide and sunlight through photosynthesis.",
+    "relevant": [
+      {
+        "page_number": 169
+      }
+    ],
+    "evidence": "“The first link of a food chain is a green plant.” / “As the green plant produces food on its own, it is known as the producer.”",
+    "difficulty": "medium"
+  },
+  {
+    "case_id": "SCI-015",
+    "subject": "Science",
+    "document_key": "science",
+    "chapter": "Weather and Climate",
+    "query": "Which instrument does the textbook identify for measuring the temperature of the atmosphere?",
+    "expected_answer": "A thermometer.",
+    "relevant": [
+      {
+        "page_number": 176
+      }
+    ],
+    "evidence": "“The figure 11.4 shows a thermometer used to measure the temperature in the atmosphere.”",
+    "difficulty": "challenging"
+  },
+  {
+    "case_id": "GEO-001",
+    "subject": "Geography",
+    "document_key": "geography",
+    "chapter": "The School and its Immediate Surroundings",
+    "query": "What is the smallest administrative unit in which a school is located?",
+    "expected_answer": "The Grama Niladhari Division is the smallest administrative unit in which the school is located.",
+    "relevant": [
+      {
+        "page_number": 13
+      }
+    ],
+    "evidence": "“The Grama Niladhari Division is the smallest administrative unit in which the school is located.”",
+    "difficulty": "easy"
+  },
+  {
+    "case_id": "GEO-002",
+    "subject": "Geography",
+    "document_key": "geography",
+    "chapter": "The School and its Immediate Surroundings",
+    "query": "In the textbook's school-location diagram, which administrative unit is immediately above the Grama Niladhari Division?",
+    "expected_answer": "The Divisional Secretariat Division.",
+    "relevant": [
+      {
+        "page_number": 13
+      }
+    ],
+    "evidence": "Figure 1.1 labels the hierarchy in this order: “Province”, “District”, “Divisional Secretariat Division”, “Grama Niladhari Division”, “School”.",
+    "difficulty": "medium"
+  },
+  {
+    "case_id": "GEO-003",
+    "subject": "Geography",
+    "document_key": "geography",
+    "chapter": "The School and its Immediate Surroundings",
+    "query": "What does Map 1.2 of Sri Lanka show?",
+    "expected_answer": "It shows the provinces and districts of Sri Lanka.",
+    "relevant": [
+      {
+        "page_number": 15
+      }
+    ],
+    "evidence": "“Map 1.2 Provinces and Districts of Sri Lanka.”",
+    "difficulty": "easy"
+  },
+  {
+    "case_id": "GEO-004",
+    "subject": "Geography",
+    "document_key": "geography",
+    "chapter": "The School and its Immediate Surroundings",
+    "query": "What are some weather conditions that may be found in different environments around a school?",
+    "expected_answer": "They may be warm, dry, rainy, windy or misty.",
+    "relevant": [
+      {
+        "page_number": 22
+      }
+    ],
+    "evidence": "“there may be weather conditions such as warm, dry, rainy, windy and misty.”",
+    "difficulty": "easy"
+  },
+  {
+    "case_id": "GEO-005",
+    "subject": "Geography",
+    "document_key": "geography",
+    "chapter": "The School and its Immediate Surroundings",
+    "query": "How is rainfall produced according to the precipitation explanation, and in what unit is it measured?",
+    "expected_answer": "Water from oceans, land and plants becomes vapour due to the Sun's heat. The vapour rises, cools and condenses to form clouds, from which rain falls. Rain is measured in millimetres using a rain gauge.",
+    "relevant": [
+      {
+        "page_number": 25
+      }
+    ],
+    "evidence": "“This water vapour rises up in the atmosphere. Then it cools and condenses. Clouds are formed with the condensation of water vapour. We receive rain through this process.” / “We can measure rain using a rain gauge. Rain is measured in millimetres.”",
+    "difficulty": "challenging"
+  },
+  {
+    "case_id": "GEO-006",
+    "subject": "Geography",
+    "document_key": "geography",
+    "chapter": "The School and its Immediate Surroundings",
+    "query": "How does the textbook classify the geographical features that make up a school's immediate landscape?",
+    "expected_answer": "They are classified as natural features and man-made features.",
+    "relevant": [
+      {
+        "page_number": 29
+      }
+    ],
+    "evidence": "“The landscape of the immediate surroundings of the school constitutes various geographical features. They can be categorized as natural features and man made features.”",
+    "difficulty": "medium"
+  },
+  {
+    "case_id": "GEO-007",
+    "subject": "Geography",
+    "document_key": "geography",
+    "chapter": "Nature of the Land in the Immediate Surroundings of the House",
+    "query": "Give two environmental benefits of plants and animals shown in Figure 2.3.",
+    "expected_answer": "Examples include purifying the atmosphere, making the environment cool, providing shade, food and habitats, contributing to natural beauty, and providing food and medicine.",
+    "relevant": [
+      {
+        "page_number": 37
+      }
+    ],
+    "evidence": "Figure 2.3 lists “Purification of the atmosphere”, “Making the environment cool”, “Giving shade” and “Providing food and medicine”.",
+    "difficulty": "easy"
+  },
+  {
+    "case_id": "GEO-008",
+    "subject": "Geography",
+    "document_key": "geography",
+    "chapter": "Nature of the Land in the Immediate Surroundings of the House",
+    "query": "How does an earthworm contribute to the environment according to the textbook?",
+    "expected_answer": "It helps loosen the soil and enrich it.",
+    "relevant": [
+      {
+        "page_number": 37
+      }
+    ],
+    "evidence": "“Earthworm - contributes to loosen the soil and to enrich it.”",
+    "difficulty": "medium"
+  },
+  {
+    "case_id": "GEO-009",
+    "subject": "Geography",
+    "document_key": "geography",
+    "chapter": "Nature of the Land in the Immediate Surroundings of the House",
+    "query": "Which ethnic groups and religions are mentioned as examples of diversity in a local community?",
+    "expected_answer": "The ethnic groups listed are Sinhala, Tamil, Muslim, Burgher and Malay. The religions listed are Buddhism, Hinduism, Catholicism and Islam.",
+    "relevant": [
+      {
+        "page_number": 40
+      }
+    ],
+    "evidence": "“They may be Sinhala, Tamil, Muslim, Burgher or Malay.” / “They may follow different religions such as Buddhism, Hinduism, Catholicism and Islam.”",
+    "difficulty": "medium"
+  },
+  {
+    "case_id": "GEO-010",
+    "subject": "Geography",
+    "document_key": "geography",
+    "chapter": "Nature of the Land in the Immediate Surroundings of the House",
+    "query": "Match the land settings to the crops or activities described in the textbook: plains, river valleys, hilly areas and places near water bodies.",
+    "expected_answer": "The textbook gives coconut cultivation on plains, paddy cultivation in river valleys, tea and rubber cultivation in hilly areas, and fisheries near the sea, a river, a reservoir or a tank.",
+    "relevant": [
+      {
+        "page_number": 43
+      }
+    ],
+    "evidence": "“cultivation of coconut on the plains, paddy cultivation in river valleys, tea and rubber cultivation in hilly areas. If your area is located close to a sea, a river, a reservoir or a tank, fisheries industry may be the main occupation.”",
+    "difficulty": "challenging"
+  },
+  {
+    "case_id": "GEO-011",
+    "subject": "Geography",
+    "document_key": "geography",
+    "chapter": "Good Maintenance of the Immediate Surroundings of Your Home",
+    "query": "What three practical methods does the textbook suggest for reducing soil erosion or improving the soil in a home or school garden?",
+    "expected_answer": "Grow cover crops, build stone ledges or drains, cover land with chaff/coir dust/straw, and make compost from kitchen waste and dry leaves. Any three of these are acceptable.",
+    "relevant": [
+      {
+        "page_number": 51
+      }
+    ],
+    "evidence": "“grow cover crops, build stone ledges or make drains.” / “Cover the land with chaff, coir dust or straw.” / “Dig a compost pit and make fertilizer with kitchen waste and dry leaves.”",
+    "difficulty": "challenging"
+  },
+  {
+    "case_id": "GEO-012",
+    "subject": "Geography",
+    "document_key": "geography",
+    "chapter": "Good Maintenance of the Immediate Surroundings of Your Home",
+    "query": "What problems can result from water shortage, and what measures does the textbook recommend to conserve water?",
+    "expected_answer": "Problems include shortage of pure drinking water, threats to living beings, failure of agricultural and industrial activities, spread of diseases, soil infertility and failure in generating hydroelectricity. Conservation measures include preventing wastage and pollution, careful use, protecting forests and water resources, reusing wastewater and using rainwater tanks.",
+    "relevant": [
+      {
+        "page_number": 55
+      }
+    ],
+    "evidence": "Table 3.1 lists “Shortage of pure drinking water”, “Threat for the existence of living beings” and “Spread of diseases”; its conservation column includes “Prevention of misuse and wastage of water” and “Training people to use rain water tanks.”",
+    "difficulty": "challenging"
+  },
+  {
+    "case_id": "GEO-013",
+    "subject": "Geography",
+    "document_key": "geography",
+    "chapter": "Good Maintenance of the Immediate Surroundings of Your Home",
+    "query": "How does the textbook classify waste materials by origin, and what three actions does it recommend for handling waste?",
+    "expected_answer": "Waste is classified as domestic, agricultural and industrial waste. The recommended actions include reusing, recycling and reducing waste; it also mentions making useful items from discarded materials and preparing biogas or compost.",
+    "relevant": [
+      {
+        "page_number": 65
+      }
+    ],
+    "evidence": "“These waste material can be grouped as domestic, agricultural and industrial wastes according to their origin.” / “Reuse” / “Recycling” / “Reducing”.",
+    "difficulty": "medium"
+  },
+  {
+    "case_id": "GEO-014",
+    "subject": "Geography",
+    "document_key": "geography",
+    "chapter": "Location of Sri Lanka",
+    "query": "Where is Sri Lanka located in relation to India, and what is the name and width of the sea passage separating them?",
+    "expected_answer": "Sri Lanka is an island in the Indian Ocean, south of India. The Palk Strait separates it from India and is 32 km wide.",
+    "relevant": [
+      {
+        "page_number": 68
+      }
+    ],
+    "evidence": "“Sri Lanka is an island situated in the Indian Ocean to the south of India.” / “This strip of sea is 32 km in width and it is called the Palk Strait.”",
+    "difficulty": "easy"
+  },
+  {
+    "case_id": "GEO-015",
+    "subject": "Geography",
+    "document_key": "geography",
+    "chapter": "Location of Sri Lanka",
+    "query": "According to Map 4.6, which of the listed islands has the largest land area, and what area is given?",
+    "expected_answer": "Greenland, with a land area of 2,130,800 km².",
+    "relevant": [
+      {
+        "page_number": 74
+      }
+    ],
+    "evidence": "Map 4.6 lists “Greenland 2130800km2”, which is the largest area among the islands shown.",
+    "difficulty": "challenging"
+  },
+  {
+    "case_id": "HIS-001",
+    "subject": "History",
+    "document_key": "history",
+    "chapter": "Defining History",
+    "query": "What two main types of sources does the textbook identify for studying history?",
+    "expected_answer": "Literary sources and archaeological sources.",
+    "relevant": [
+      {
+        "page_number": 10
+      }
+    ],
+    "evidence": "“There are two types of sources which are useful to study history. (a) Literary sources ... (b) Archaeological sources ...”",
+    "difficulty": "easy"
+  },
+  {
+    "case_id": "HIS-002",
+    "subject": "History",
+    "document_key": "history",
+    "chapter": "Defining History",
+    "query": "How can studying the successes and failures of people in the past help people in the present?",
+    "expected_answer": "It can guide people in solving present problems and help them understand how the future and the country's development should be shaped.",
+    "relevant": [
+      {
+        "page_number": 12
+      }
+    ],
+    "evidence": "“By gaining a good understanding of the successes and failures of our ancestors, we can have a guidance to solve the problems that we face today.”",
+    "difficulty": "medium"
+  },
+  {
+    "case_id": "HIS-003",
+    "subject": "History",
+    "document_key": "history",
+    "chapter": "Defining History",
+    "query": "When did the Saka and Hijri year systems begin, according to the textbook?",
+    "expected_answer": "The Saka year system began in 78 A.D.; the Hijri year system began in 622 A.D.",
+    "relevant": [
+      {
+        "page_number": 13
+      }
+    ],
+    "evidence": "“It started in 78 A.D.” / “It is called Hijri years. It started in 622 A.D.”",
+    "difficulty": "medium"
+  },
+  {
+    "case_id": "HIS-004",
+    "subject": "History",
+    "document_key": "history",
+    "chapter": "Ancient Man",
+    "query": "What is the name given to the cloud of dust from which the Earth is commonly believed to have formed?",
+    "expected_answer": "A nebula.",
+    "relevant": [
+      {
+        "page_number": 15
+      }
+    ],
+    "evidence": "“the earth was formed from a cloud of dust in the sky. Such a cloud of dust is known as a ‘nebula’.”",
+    "difficulty": "easy"
+  },
+  {
+    "case_id": "HIS-005",
+    "subject": "History",
+    "document_key": "history",
+    "chapter": "Ancient Man",
+    "query": "How did conditions during the Great Ice Age contribute to the changes associated with early human evolution?",
+    "expected_answer": "Extreme cold and food scarcity meant that early chimpanzee ancestors had to adapt. The textbook describes changes in their faces and teeth and becoming accustomed to walking on two feet; these changes formed the background for human evolution.",
+    "relevant": [
+      {
+        "page_number": 18
+      }
+    ],
+    "evidence": "“These chimpanzees underwent some changes in their faces and in the teeth as they had to adapt themselves to the extreme coldness of that time and to eat unfamiliar food due to the lack of food. They got used to walk on their two feet.”",
+    "difficulty": "challenging"
+  },
+  {
+    "case_id": "HIS-006",
+    "subject": "History",
+    "document_key": "history",
+    "chapter": "Ancient Man",
+    "query": "What practical benefits did the use of fire provide to early humans, as described in the textbook?",
+    "expected_answer": "Fire helped them digest food more easily and keep warm during cold seasons, making life more comfortable.",
+    "relevant": [
+      {
+        "page_number": 20
+      }
+    ],
+    "evidence": "“Therefore, they could digest their food easily. They could keep themselves warm during the cold seasons with the help of fire.”",
+    "difficulty": "easy"
+  },
+  {
+    "case_id": "HIS-007",
+    "subject": "History",
+    "document_key": "history",
+    "chapter": "Ancient Man",
+    "query": "What major change in human settlement followed the development of agriculture, and when does the textbook say villages first formed?",
+    "expected_answer": "People increasingly settled in one place rather than roaming to hunt; several families lived in one area and formed villages. The textbook dates the first villages to about 6,000 B.C.",
+    "relevant": [
+      {
+        "page_number": 25
+      }
+    ],
+    "evidence": "“Several families lived in one area. This in turn led to the formation of villages. Man formed villages for the first time in about 6,000 B.C.”",
+    "difficulty": "challenging"
+  },
+  {
+    "case_id": "HIS-008",
+    "subject": "History",
+    "document_key": "history",
+    "chapter": "Ancient Civilizations in the World",
+    "query": "What does the word Mesopotamia mean, and between which two rivers was the civilization located?",
+    "expected_answer": "Mesopotamia means “the country in between two rivers”; it was located between the Euphrates and Tigris rivers.",
+    "relevant": [
+      {
+        "page_number": 31
+      }
+    ],
+    "evidence": "“This civilization developed in the river valleys of Euphrates and Tigris.” / “Mesopotamia means ‘the country in between two rivers’.”",
+    "difficulty": "easy"
+  },
+  {
+    "case_id": "HIS-009",
+    "subject": "History",
+    "document_key": "history",
+    "chapter": "Ancient Civilizations in the World",
+    "query": "What features of the Indus River Valley cities show that they had organized sanitation and water facilities?",
+    "expected_answer": "They had a systematically constructed system of gutters, wells and sewerage.",
+    "relevant": [
+      {
+        "page_number": 35
+      }
+    ],
+    "evidence": "“People who lived in the cities of Indu River Valley civilization had a methodically constructed system of gutters, wells and sewerage.”",
+    "difficulty": "medium"
+  },
+  {
+    "case_id": "HIS-010",
+    "subject": "History",
+    "document_key": "history",
+    "chapter": "Settlements in Sri Lanka",
+    "query": "What evidence in the textbook indicates how Stone Age people in Sri Lanka lived and treated their dead?",
+    "expected_answer": "They used stone tools, lived by hunting and gathering, and buried dead relatives in caves. Some bones had red ochre applied, indicating funeral rites.",
+    "relevant": [
+      {
+        "page_number": 40
+      },
+      {
+        "page_number": 41
+      }
+    ],
+    "evidence": "“They buried the dead bodies of their relatives in caves when they died.” / “They lived on hunting and collecting other eatables.” / “That age was called Stone Age.”",
+    "difficulty": "challenging"
+  },
+  {
+    "case_id": "HIS-011",
+    "subject": "History",
+    "document_key": "history",
+    "chapter": "Settlements in Sri Lanka",
+    "query": "Which three groups of people are said to have been living in Sri Lanka when Prince Vijaya arrived?",
+    "expected_answer": "The Yakka, Naga and Deva groups.",
+    "relevant": [
+      {
+        "page_number": 43
+      }
+    ],
+    "evidence": "“there lived three groups of people who belonged to Yakka, Naga and Deva tribes.”",
+    "difficulty": "easy"
+  },
+  {
+    "case_id": "HIS-012",
+    "subject": "History",
+    "document_key": "history",
+    "chapter": "Our Brave Kings — King Devanampiyathissa",
+    "query": "Who brought the sapling of the Sri Maha Bodhi to Sri Lanka during King Devanampiyathissa's rule, and where did she land?",
+    "expected_answer": "The nun Sangamitta Theri brought it from India and landed at the harbour of Dambakolapatuna.",
+    "relevant": [
+      {
+        "page_number": 49
+      }
+    ],
+    "evidence": "“The nun, Ven. Sangamitta Theri, brought this sacred object in a ship from India and landed on the harbour 'Dambakolapatuna'.”",
+    "difficulty": "medium"
+  },
+  {
+    "case_id": "HIS-013",
+    "subject": "History",
+    "document_key": "history",
+    "chapter": "Our Brave Kings — King Dutugemunu",
+    "query": "What were the ten commanders who supported King Dutugemunu in the campaign against King Elara later known as?",
+    "expected_answer": "They were known as the Ten Great Giants (Dasa Maha Yodhayo).",
+    "relevant": [
+      {
+        "page_number": 53
+      }
+    ],
+    "evidence": "“these ten army commanders were known as ‘Ten Great Giants’ (Dasa Maha Yodhayo).”",
+    "difficulty": "challenging"
+  },
+  {
+    "case_id": "HIS-014",
+    "subject": "History",
+    "document_key": "history",
+    "chapter": "Our Brave Kings — King Valagamba",
+    "query": "Why did King Valagamba arrange for the Buddhist teachings to be written down?",
+    "expected_answer": "A famine caused the deaths of monks who had memorized the Thripitaka. The king recognized that oral transmission alone was difficult and could endanger the preservation of the Buddhist doctrine, so he arranged for it to be written down.",
+    "relevant": [
+      {
+        "page_number": 55
+      }
+    ],
+    "evidence": "“it was difficult to preserve Buddhism only through the process of oral tradition. Moreover, it would be harmful to the valuable Buddhist doctrine. Therefore he made necessary arrangements to transform it into the written form.”",
+    "difficulty": "challenging"
+  },
+  {
+    "case_id": "HIS-015",
+    "subject": "History",
+    "document_key": "history",
+    "chapter": "Our Brave Kings — King Mahasen",
+    "query": "Which major irrigation works are attributed to King Mahasen, and what is the ancient name of Minneriya tank?",
+    "expected_answer": "King Mahasen constructed sixteen tanks and one main canal. Minneriya tank was known in ancient times as Minihira Wewa.",
+    "relevant": [
+      {
+        "page_number": 60
+      }
+    ],
+    "evidence": "“He constructed sixteen tanks and one main canal.” / “In ancient time it was known as ‘Minihira Wewa’.”",
+    "difficulty": "medium"
+  }
+]

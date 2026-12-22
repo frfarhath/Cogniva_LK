@@ -178,7 +178,7 @@ export function LandingPage() {
   const closeMenu = () => setMenuOpen(false);
 
   return (
-    <div className="min-h-screen overflow-hidden bg-[#fbfcff] dark:bg-slate-950 text-slate-800 dark:text-slate-100">
+    <div className="min-h-screen overflow-hidden bg-[rgb(var(--surface-landing))] dark:bg-slate-950 text-slate-800 dark:text-slate-100">
       {/* Navigation */}
       <header className="sticky top-0 z-40 border-b border-slate-100/80 dark:border-slate-800 bg-white/85 dark:bg-slate-950/85 backdrop-blur-xl">
         <div className="max-w-7xl mx-auto px-5 sm:px-8">
@@ -316,7 +316,7 @@ export function LandingPage() {
 
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {features.map(({ icon: Icon, number, title, description }) => (
-                <article key={number} className="group rounded-3xl p-6 bg-[#fbfcff] dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 hover:border-brand-200 dark:hover:border-brand-500/40 hover:-translate-y-1 transition-all duration-300">
+                <article key={number} className="group rounded-3xl p-6 bg-[rgb(var(--surface-landing))] dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 hover:border-brand-200 dark:hover:border-brand-500/40 hover:-translate-y-1 transition-all duration-300">
                   <div className="flex items-center justify-between mb-7">
                     <div className="w-12 h-12 rounded-2xl bg-brand-gradient flex items-center justify-center shadow-glow group-hover:scale-105 transition-transform">
                       <Icon size={22} className="text-white" />

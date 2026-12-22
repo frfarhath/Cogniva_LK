@@ -105,12 +105,14 @@ class AnswerResult:
 
 
 def _insufficient_message(db: Session, user: User, topic_id: uuid.UUID | None) -> str:
-    """With a focus topic selected, tell the user to recheck the focus rather than blaming the files."""
+    """With a focus topic selected, ask the user to recheck the focus
+    rather than blaming the files."""
     if topic_id is not None:
         topic = topics_repo.get_owned(db, user.id, topic_id)
         if topic is not None:
             return (
-                f"Your question was not answerable within the focus topic \u201c{topic.name}\u201d. "
+                f"Your question was not answerable within the focus topic "
+                f"\u201c{topic.name}\u201d. "
                 "Please check the focus topic (or switch to All Knowledge) and try again."
             )
     return INSUFFICIENT_MESSAGE
@@ -197,7 +199,11 @@ def answer_question(
             evidence,
         )
 
-    usable = [r for r in results if r.score >= settings.evidence_min_score]
+    # Keep strong semantic matches and exact keyword matches in the LLM context.
+    usable = [
+        r for r in results
+        if r.score >= settings.evidence_min_score or r.lexical
+    ]
     sources = _numbered_sources(usable, settings.answer_max_context_chars)
 
     # All reads are done. End the transaction so the pooled connection is free while the

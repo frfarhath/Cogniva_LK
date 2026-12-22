@@ -196,7 +196,10 @@ class ClerkVerifier:
             self._keys_loaded_at = now
             logger.info(
                 "clerk_keys_loaded",
-                extra={"keys": len(keys), "duration_ms": round((time.perf_counter() - started) * 1000, 1)},
+                extra={
+                    "keys": len(keys),
+                    "duration_ms": round((time.perf_counter() - started) * 1000, 1),
+                },
             )
 
     def _options_for(self, token: str) -> AuthenticateRequestOptions:

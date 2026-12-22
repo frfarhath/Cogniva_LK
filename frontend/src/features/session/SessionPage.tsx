@@ -14,7 +14,7 @@ import { useResource } from '../../hooks/useResource';
 import { useTopicParam } from '../../hooks/useTopicParam';
 import { isTerminal } from '../../lib/documentStatus';
 import { fetchAllPages } from '../../lib/fetchAll';
-import { useCollections } from '../collections/CollectionsContext';
+
 import { StatusBadge } from '../documents/StatusBadge';
 import { ChatPanel } from './ChatPanel';
 import { DocumentsPanel } from './DocumentsPanel';
@@ -45,14 +45,7 @@ function Scroller({ children, wide = false }: { children: ReactNode; wide?: bool
 export function SessionPage() {
   const { collectionId = '', documentId = '' } = useParams();
   const api = useApi();
-  const { collections } = useCollections();
-
-  const collectionName =
-    (collections.status === 'success'
-      ? collections.data.find((c) => c.id === collectionId)?.name
-      : undefined) ?? 'Collection';
-
-  const loadDoc = useCallback(
+const loadDoc = useCallback(
     (signal: AbortSignal) => getDocument(api, documentId, signal),
     [api, documentId],
   );

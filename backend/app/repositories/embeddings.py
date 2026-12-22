@@ -154,3 +154,14 @@ def chunk_details(
         .where(Chunk.id.in_(list(chunk_ids)), Document.collection_id == collection_id)
     )
     return {row.chunk_id: row for row in db.execute(statement)}
+
+
+def chunk_texts(db: Session, collection_id: uuid.UUID) -> tuple[list[uuid.UUID], list[str]]:
+    """Every chunk of the collection, for building the keyword index."""
+    rows = db.execute(
+        select(Chunk.id, Chunk.content)
+        .join(Document, Document.id == Chunk.document_id)
+        .where(Document.collection_id == collection_id)
+        .order_by(Document.created_at, Document.id, Chunk.chunk_index)
+    ).all()
+    return [row[0] for row in rows], [row[1] for row in rows]

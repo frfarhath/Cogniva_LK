@@ -1,22 +1,21 @@
 # backend/tests/test_latency_fixes.py
 """Regression tests: CORS allows PUT, token verification is single flight, embedding is sliced."""
 
+import json
 import threading
 import time
 from types import SimpleNamespace
 
+import httpx
+import jwt
 import numpy as np
+from cryptography.hazmat.primitives.serialization import load_pem_public_key
 
 from app.auth import clerk as clerk_module
 from app.auth.clerk import ClerkVerifier
 from app.embeddings.sentence_transformers_embedder import SentenceTransformerEmbedder
 from tests.conftest import TEST_ISSUER
 
-import json
-
-import httpx
-import jwt
-from cryptography.hazmat.primitives.serialization import load_pem_public_key
 
 def test_cors_preflight_allows_put(client):
     response = client.options(
@@ -81,6 +80,7 @@ def test_passages_are_encoded_in_slices_so_queries_can_interleave():
 
     assert vectors.shape == (7, 4)
     assert model.sizes == [4, 3]
+
 
 def test_without_jwt_key_signing_keys_are_fetched_once_from_the_issuer(
     client_factory, rsa_keys, tokens, monkeypatch
