@@ -37,6 +37,7 @@ from app.llm.base import (
 )
 from app.llm.structured import complete_structured
 from app.models import User
+from app.observability.langsmith import trace_answer
 from app.repositories import collections as collections_repo
 from app.repositories import topics as topics_repo
 from app.retrieval.faiss_store import CollectionIndexStore
@@ -162,6 +163,7 @@ def build_messages(
     return [ChatMessage("system", SYSTEM_PROMPT), ChatMessage("user", user)]
 
 
+@trace_answer
 def answer_question(
     db: Session,
     user: User,
